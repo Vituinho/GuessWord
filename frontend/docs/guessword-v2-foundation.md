@@ -1,0 +1,76 @@
+# GuessWord 2.0 foundation
+
+This document covers the new full-stack foundation in `frontend/`. The Laravel backend and its API remain in place and are not changed by this phase. The existing page is also intentionally retained until the EnglishCentral references arrive.
+
+## Runtime and stack
+
+- Node.js 24.x is pinned in `.nvmrc` and `package.json` and is supported by Vercel Functions. Next.js 16 requires Node.js 20.9 or newer.
+- Next.js 16 App Router, React 19, TypeScript, and Tailwind CSS 4.
+- Neon PostgreSQL with Drizzle ORM and Better Auth.
+- Vitest for domain tests and Playwright for a browser smoke test.
+
+Use Node.js 24.x locally (`nvm use` where nvm is installed). Copy `v2.env.example` to `.env.local`, fill in the Neon pooled connection string and a unique Better Auth secret, then run:
+
+```powershell
+npm ci
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+`db:migrate` and `db:seed` write to the database named by `DATABASE_URL`. Inspect the target before running them. The generated migration does not copy legacy learning history; it only creates the new schema. The vocabulary import reads `src/lib/vocabulary-data.json`.
+
+## Database driver and transactions
+
+The database client uses `Pool` from `@neondatabase/serverless` with Drizzle's `neon-serverless` driver. It uses the WebSocket-backed pool rather than the Neon HTTP driver so `db.transaction()` can run interactive transactions. This is needed for the attempt, word progress, review schedule, and level unlock to commit or roll back as one operation. Use the Neon pooled connection URL for the Vercel serverless runtime. The pool is limited to one connection per function instance and reused during local development.
+
+Better Auth's Drizzle adapter is configured with `transaction: true`; its rate-limit records are stored in PostgreSQL rather than per-instance memory. `DATABASE_URL`, `BETTER_AUTH_URL`, and `BETTER_AUTH_SECRET` are required. Google OAuth variables are optional and must be configured as a pair. Keep production and preview credentials in their respective Vercel environment scopes; do not commit `.env.local`.
+
+## Data model and import
+
+The initial schema contains:
+
+- Better Auth users, sessions, accounts, verifications, and persistent rate limits.
+- The imported word catalog with a normalized unique key and the complete original JSON record in `source_record`.
+- Per-user word counters, consecutive correct answers, review scheduling, and favorites.
+- Per-user level unlocks/completions, challenge sessions, and immutable attempt records.
+- User-owned vocabulary lists and list items.
+
+`db:seed` is transactional and idempotent: it inserts in batches and does nothing on a normalized-word conflict. It does not overwrite a row that was already imported. The import preparation test checks the full 600-row source, level distribution, and source-record preservation. No historical attempts or progress are synthesized. No SQLite file or recoverable database backup was found in the checked-out repository/history; this does not establish that no external copy exists.
+
+## Domain rules and server boundary
+
+- The server obtains the user ID from the validated Better Auth session. Study request bodies accept only the requested mode, queue, or answer; client IDs, levels, progress, and word IDs are rejected.
+- Challenge creation reveals only the first letter and Portuguese prompt in hinted mode. Without hints, it returns neither the answer nor definitions/examples that could disclose it. The correct word and contextual feedback are returned only after an attempt is submitted.
+- Each challenge is tied to its authenticated user and stored in PostgreSQL. Submission locks the user's row and challenge row, updates the attempt, per-word progress, review schedule, and level progress in one transaction. A unique attempt per challenge makes retries idempotent.
+- A word is known at two or more consecutive correct answers. An error resets the streak and removes its known classification.
+- Level progression is calculated from the actual catalog count: `ceil(totalWords * 0.80)` known words. Unlock/completion is persisted; later errors update word classification but do not relock an already released level.
+- The study API provides a current-level queue and a queue for reviews whose `nextReviewAt` is due. Review scheduling preserves the old Laravel intervals as a starting point and can be revised separately after product review.
+- The 90-day mastery horizon is recorded as a domain constant, and the raw attempt history is retained. A mastered classification is deliberately not assigned yet: the effect of an error on that classification needs an agreed policy, and no learning history is fabricated.
+
+## API foundation
+
+- `GET /api/auth/[...all]`, `POST /api/auth/[...all]`: Better Auth endpoints.
+- `GET /api/health`: process health check.
+- `POST /api/study/challenges`: create a challenge from `mode` and optional `queue` (`current_level` by default, or `due_reviews`).
+- `POST /api/study/challenges/:challengeId/hint`: reveal the second letter after the midpoint in hinted mode.
+- `POST /api/study/challenges/:challengeId/submit`: submit an `answer`; repeated submissions return the stored attempt result.
+
+No complete learning UI or final visual redesign is included in this phase. A small Better Auth browser client is available for subsequent UI integration.
+
+## Migrations and checks
+
+Schema changes live in `src/server/db/schema.ts`. Generate and review migrations with `npm run db:generate`; apply them only to an explicitly selected database with `npm run db:migrate`. The current migration is committed under `drizzle/migrations/`.
+
+Run the checks with:
+
+```powershell
+npm run lint
+npm run typecheck
+npm test
+npm run test:e2e
+npm run build
+```
+
+The Playwright smoke test starts the existing page with local dummy auth/database environment values. It does not connect to Neon.
