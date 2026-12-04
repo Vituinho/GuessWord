@@ -42,6 +42,7 @@ frontend/out/
 frontend/build/
 frontend/dist/
 frontend/.vercel/
+frontend/.playwright-browsers/
 frontend/*.tsbuildinfo
 frontend/npm-debug.log*
 frontend/yarn-debug.log*
@@ -111,3 +112,4 @@ ehthumbs.db
 Icon?
 backup.sql
 guessword-db.sql
+frontend/test-results/
