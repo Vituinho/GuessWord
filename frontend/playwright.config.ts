@@ -1,4 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
+import { loadEnvConfig } from "@next/env";
+
+if (process.env.GUESSWORD_NEON_INTEGRATION === "1") {
+  loadEnvConfig(process.cwd(), true);
+}
 
 const baseURL = "http://127.0.0.1:3100";
 
@@ -14,7 +19,7 @@ export default defineConfig({
   webServer: {
     command: "npm run dev -- --hostname 127.0.0.1 --port 3100",
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env.CI && process.env.GUESSWORD_NEON_INTEGRATION !== "1",
     timeout: 120_000,
     env: {
       DATABASE_URL: process.env.DATABASE_URL ?? "postgresql://guessword:guessword@127.0.0.1:5432/guessword",

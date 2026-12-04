@@ -74,3 +74,15 @@ npm run build
 ```
 
 The Playwright smoke test starts the existing page with local dummy auth/database environment values. It does not connect to Neon.
+
+### Neon integration test
+
+Use an isolated Neon development branch reserved for validation. Set its connection URL in `.env.local`, apply the migration, and seed the vocabulary. The test creates two synthetic accounts and leaves their attempts in that database for inspection.
+
+```powershell
+$env:GUESSWORD_NEON_INTEGRATION = '1'
+npm run test:e2e -- neon.integration.spec.ts
+Remove-Item Env:GUESSWORD_NEON_INTEGRATION
+```
+
+The test exercises signup, logout, login, session lookup, account isolation, the full response shape without hints, and concurrent submissions to one challenge. A database query checks the persisted progress and review date. The default Playwright run skips this test.
