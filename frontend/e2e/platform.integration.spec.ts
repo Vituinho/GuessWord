@@ -41,7 +41,7 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     await page.getByLabel("E-mail").fill(email);
     await page.getByLabel("Senha", { exact: true }).fill("wrong-password");
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
-    await expect(page.getByRole("alert")).toContainText("Confira seu e-mail e senha.");
+    await expect(page.locator("form").getByRole("alert")).toContainText("Confira seu e-mail e senha.");
     await page.getByLabel("Senha", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Olá, Marina." })).toBeVisible();

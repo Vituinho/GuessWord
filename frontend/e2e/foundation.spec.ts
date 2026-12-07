@@ -14,7 +14,7 @@ test("protected home redirects to the responsive login and registration pages", 
   await page.getByLabel("Senha", { exact: true }).fill("long-password");
   await page.getByLabel("Confirme a senha").fill("does-not-match");
   await page.getByRole("button", { name: "Criar conta" }).click();
-  await expect(page.getByRole("alert")).toHaveText("As senhas precisam ser iguais.");
+  await expect(page.locator("form").getByRole("alert")).toHaveText("As senhas precisam ser iguais.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
