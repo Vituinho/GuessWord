@@ -6,6 +6,7 @@ if (process.env.GUESSWORD_NEON_INTEGRATION === "1") {
 }
 
 const baseURL = "http://127.0.0.1:3100";
+const serverCommand = process.env.GUESSWORD_E2E_USE_BUILD === "1" ? "start" : "dev";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -17,7 +18,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "npm run dev -- --hostname 127.0.0.1 --port 3100",
+    command: `npm run ${serverCommand} -- --hostname 127.0.0.1 --port 3100`,
     url: baseURL,
     reuseExistingServer: !process.env.CI && process.env.GUESSWORD_NEON_INTEGRATION !== "1",
     timeout: 120_000,

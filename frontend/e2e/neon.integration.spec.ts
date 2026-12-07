@@ -21,7 +21,7 @@ test("persists authenticated study and deduplicates concurrent submissions", asy
   const challenges = "/api/study/challenges";
 
   let safeTarget = false;
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   try {
     const { rows: [target] } = await database.query(
       "select current_database()='neondb' and current_setting('neon.branch_id',true)=$1 as expected",
@@ -174,6 +174,78 @@ test("persists authenticated study and deduplicates concurrent submissions", asy
       for (const row of edge) expect((await submitFixture(await fixture(row.id), "")).currentLevel).toBe("A2");
       const { rows: levels } = await database.query("select level,completed_at is not null as completed from user_level_progress where user_id=$1 order by level", [user.id]);
       expect(levels).toEqual([{level:"A1",completed:true},{level:"A2",completed:false}]);
+    });
+    await test.step("authenticated vocabulary, progress, history, favorites and private lists", async () => {
+        const root = "/api/vocabulary";
+        const library = await owner.get(`${root}?limit=2`);
+        expect(library.status()).toBe(200);
+        const { items: current, nextOffset } = await library.json();
+        expect(nextOffset).toBe(2);
+        expect(current.map((item: { level: string }) => item.level)).toEqual(["A2", "A2"]);
+        expect((await owner.get(`${root}?level=C2`)).status()).toBe(400);
+        const first = current[0];
+        const filter = new URLSearchParams({ search: first.word });
+        if (first.partOfSpeech) filter.set("partOfSpeech", first.partOfSpeech);
+        expect((await (await owner.get(`${root}?${filter}`)).json()).items).toEqual(expect.arrayContaining([expect.objectContaining({ id: first.id })]));
+
+        await database.query("update user_word_progress set next_review_at=now()-interval '1 minute' where user_id=$1 and word_id=$2", [user.id, word.word_id]);
+        const progress = await (await owner.get(`${root}/progress`)).json();
+        expect(progress).toMatchObject({ currentLevel: "A2", totals: { total: 600, pendingReviews: 1 } });
+        expect(progress.byLevel).toHaveLength(6);
+        expect(progress.totals.studied).toBeGreaterThanOrEqual(81);
+        expect((await (await owner.get(`${root}?view=due`)).json()).items).toEqual([
+          expect.objectContaining({ id: word.word_id }),
+        ]);
+        expect(progress.totals.accuracy).toBe(progress.totals.correct / progress.totals.attempts);
+        expect((await (await other.get(`${root}/progress`)).json()).totals).toMatchObject({ studied: 0, known: 0, lost: 0, attempts: 0, accuracy: null });
+        expect((await other.get(`${root}/progress?userId=${user.id}`)).status()).toBe(400);
+        expect((await (await other.get(`${root}/words/${word.word_id}`)).json()).progress.attempts).toBe(0);
+        expect((await (await owner.get(`${root}/words/${word.word_id}`)).json()).progress.attempts).toBeGreaterThan(0);
+        expect((await (await owner.get(`${root}?view=known`)).json()).items.length).toBeGreaterThan(0);
+        expect((await (await owner.get(`${root}?view=lost`)).json()).items.length).toBeGreaterThan(0);
+        expect(await (await owner.get(`${root}?view=mastered`)).json()).toEqual({ items: [], nextOffset: null, available: false });
+
+        const history = await (await owner.get(`${root}/history?limit=1`)).json();
+        const next = await (await owner.get(`${root}/history?limit=1&offset=${history.nextOffset}`)).json();
+        const oldest = await (await owner.get(`${root}/history?limit=1&order=asc`)).json();
+        expect(history.nextOffset).toBe(1);
+        expect(next.items[0].id).not.toBe(history.items[0].id);
+        expect(history.items[0].createdAt >= next.items[0].createdAt).toBe(true);
+        expect(oldest.items[0].createdAt < history.items[0].createdAt).toBe(true);
+        expect((await (await other.get(`${root}/history`)).json()).items).toEqual([]);
+
+        const favorite = `${root}/favorites/${first.id}`;
+        expect((await owner.put(favorite, { headers: { Origin: "https://example.invalid" } })).status()).toBe(403);
+        for (const response of await Promise.all([owner.put(favorite), owner.put(favorite)])) expect(response.status()).toBe(200);
+        expect((await (await owner.get(`${root}?view=favorites`)).json()).items).toHaveLength(1);
+        expect((await (await other.get(`${root}?view=favorites`)).json()).items).toEqual([]);
+        expect((await other.delete(favorite)).status()).toBe(200);
+        const details = await (await owner.get(`${root}/words/${first.id}`)).json();
+        expect(details.progress).toMatchObject({ isFavorite: true, attempts: 0, known: false, lost: false });
+        expect(details).not.toHaveProperty("sourceRecord");
+        expect((await owner.delete(favorite)).status()).toBe(200);
+        expect((await (await owner.get(`${root}?view=favorites`)).json()).items).toEqual([]);
+
+        const created = await owner.post(`${root}/lists`, { data: { name: "Private", description: "Draft" } });
+        expect(created.status()).toBe(201);
+        const list = `${root}/lists/${(await created.json()).id}`;
+        const fields = { data: { name: "Updated", description: "Private notes" } };
+        expect((await owner.patch(list, fields)).status()).toBe(200);
+        const item = `${list}/${word.word_id}`;
+        for (const response of await Promise.all([owner.put(item), owner.put(item)])) expect(response.status()).toBe(200);
+        const result = await (await owner.get(list)).json();
+        expect(result).toMatchObject({ name: "Updated", description: "Private notes", progress: { words: 1, studied: 1 } });
+        expect(result.items).toHaveLength(1);
+        expect((await (await owner.get(`${root}/lists`)).json()).items).toHaveLength(1);
+        expect((await (await other.get(`${root}/lists`)).json()).items).toEqual([]);
+        for (const response of await Promise.all([
+          other.get(list), other.patch(list, fields), other.put(item), other.delete(item), other.delete(list),
+        ])) expect(response.status()).toBe(404);
+        expect((await (await owner.get(list)).json()).items).toHaveLength(1);
+        expect((await owner.delete(item)).status()).toBe(200);
+        expect((await (await owner.get(list)).json()).progress.words).toBe(0);
+        expect((await owner.delete(list)).status()).toBe(200);
+        expect((await owner.get(list)).status()).toBe(404);
     });
     await test.step("expired database session is rejected", async () => {
       await database.query("update sessions set expires_at=now()-interval '1 minute' where user_id=$1", [user.id]);
