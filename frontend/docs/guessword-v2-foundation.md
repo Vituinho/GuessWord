@@ -85,4 +85,25 @@ npm run test:e2e -- neon.integration.spec.ts
 Remove-Item Env:GUESSWORD_NEON_INTEGRATION
 ```
 
-The test exercises authentication and session expiry, both challenge modes, retry after timeout, review scheduling, cutoff for the A2 unlock, concurrent progress updates, and rollback on a uniqueness violation. Database fixtures set up the threshold and exercise states without changing the catalog. The default Playwright run skips this test.
+The test also covers library filters, paginated history, personal progress, favorite idempotency, private list mutations, and cross-account access. Database fixtures set up the threshold and exercise states without changing the catalog. The default Playwright run skips this test.
+
+### Vocabulary data
+
+Server Components can call the functions in `src/server/vocabulary/library.ts` and `lists.ts` with the authenticated server session user ID. The session-protected `/api/vocabulary` routes support client interactions such as filtering, pagination, and list editing. Personal results are marked `no-store`.
+
+| Operation | Route |
+|---|---|
+| Browse and filter | `GET /api/vocabulary?view=current&search=…&partOfSpeech=…&limit=20&offset=0` |
+| Word and personal state | `GET /api/vocabulary/words/:wordId` |
+| Overall and per-level metrics | `GET /api/vocabulary/progress` |
+| History | `GET /api/vocabulary/history?order=desc&limit=20&offset=0` |
+| Add or remove favorite | `PUT` or `DELETE /api/vocabulary/favorites/:wordId` |
+| Read or create lists | `GET` or `POST /api/vocabulary/lists` |
+| Read, replace editable fields, or delete a list | `GET`, `PATCH`, or `DELETE /api/vocabulary/lists/:id` |
+| Add or remove a list word | `PUT` or `DELETE /api/vocabulary/lists/:id/:wordId` |
+
+The library defaults to the server-calculated current level. Personal views are `studied`, `known`, `lost`, `favorites`, and `due` for pending reviews. The `mastered` view reports `available: false` until that classification exists. Create and edit accept `name` and an optional `description`. All pages return `nextOffset`, which is null on the final page.
+
+Opening a word detail creates no study record and views are not tracked. A word is studied after a recorded attempt, known after two consecutive correct answers, and lost if it has an incorrect attempt and is currently not known. Accuracy is correct attempts divided by attempts, or null before the first attempt. Pending reviews use the stored due date. A list reports the studied and known counts among its items using the owner's global word progress.
+
+Migration `0001_vocabulary_list_description.sql` adds an optional description to existing lists. Existing composite keys provide uniqueness for favorites and list membership.
