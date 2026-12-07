@@ -77,7 +77,7 @@ The Playwright smoke test starts the existing page with local dummy auth/databas
 
 ### Neon integration test
 
-Use an isolated Neon development branch reserved for validation. Set its connection URL in `.env.local`, apply the migration, and seed the vocabulary. The test creates two synthetic accounts and leaves their attempts in that database for inspection.
+Use the isolated `guessword-v2-dev` branch reserved for validation. Set the pooled `DATABASE_URL` and direct `DATABASE_URL_UNPOOLED` in `.env.local`. Apply the migration with the direct connection and seed with the pooled connection. Before writing, the integration suite verifies the database name and Neon branch ID. It creates two synthetic accounts and removes only those accounts by their exact generated email addresses. Foreign keys cascade the cleanup to the associated test records.
 
 ```powershell
 $env:GUESSWORD_NEON_INTEGRATION = '1'
@@ -85,4 +85,4 @@ npm run test:e2e -- neon.integration.spec.ts
 Remove-Item Env:GUESSWORD_NEON_INTEGRATION
 ```
 
-The test exercises signup, logout, login, session lookup, account isolation, the full response shape without hints, and concurrent submissions to one challenge. A database query checks the persisted progress and review date. The default Playwright run skips this test.
+The test exercises authentication and session expiry, both challenge modes, retry after timeout, review scheduling, cutoff for the A2 unlock, concurrent progress updates, and rollback on a uniqueness violation. Database fixtures set up the threshold and exercise states without changing the catalog. The default Playwright run skips this test.
