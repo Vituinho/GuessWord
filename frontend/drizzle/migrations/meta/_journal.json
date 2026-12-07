@@ -8,6 +8,13 @@
       "when": 1796414256715,
       "tag": "0000_guessword_v2_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796663932447,
+      "tag": "0001_vocabulary_list_description",
+      "breakpoints": true
     }
   ]
 }

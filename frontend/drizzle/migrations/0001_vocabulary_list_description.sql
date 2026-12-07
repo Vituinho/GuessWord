@@ -1,0 +1,1 @@
+ALTER TABLE "vocabulary_lists" ADD COLUMN "description" varchar(500);

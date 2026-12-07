@@ -179,6 +179,7 @@ export const vocabularyLists = pgTable("vocabulary_lists", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   name: varchar("name", { length: 80 }).notNull(),
+  description: varchar("description", { length: 500 }),
   createdAt: instant("created_at").notNull().defaultNow(),
   updatedAt: instant("updated_at").notNull().defaultNow(),
 }, (table) => [index("vocabulary_lists_user_created_idx").on(table.userId, table.createdAt)]);
