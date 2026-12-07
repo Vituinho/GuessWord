@@ -1,0 +1,70 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { Button, Field, Notice } from "@/components/ui/primitives";
+import { authClient } from "@/lib/auth-client";
+
+export function AccountForm({ create = false }: { create?: boolean }) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const values = new FormData(event.currentTarget);
+    const email = String(values.get("email")).trim();
+    const password = String(values.get("password"));
+    const name = String(values.get("name") ?? "").trim();
+    setError("");
+    if (create && !name) { setError("Informe seu nome."); return; }
+    if (create && password !== values.get("confirmation")) { setError("As senhas precisam ser iguais."); return; }
+    setPending(true);
+    try {
+      const result = create ? await authClient.signUp.email({ name, email, password }) : await authClient.signIn.email({ email, password });
+      if (result.error) {
+        setError(result.error.status === 429 ? "Muitas tentativas. Aguarde um minuto e tente novamente."
+          : create ? "Não foi possível criar a conta. Confira o e-mail ou tente entrar."
+            : "Não foi possível entrar. Confira seu e-mail e senha.");
+        return;
+      }
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setError("Não foi possível conectar. Tente novamente.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <>
+    <h1>{create ? "Crie sua conta" : "Bem-vindo de volta"}</h1>
+    <p>{create ? "Comece a estudar vocabulário em inglês." : "Entre para continuar seus estudos."}</p>
+    <form onSubmit={submit} className="gw-form" aria-busy={pending}>
+      {create && <Field id="name" name="name" label="Nome" autoComplete="name" required maxLength={80} />}
+      <Field id="email" name="email" label="E-mail" type="email" autoComplete="email" required />
+      <Field id="password" name="password" label="Senha" type="password" autoComplete={create ? "new-password" : "current-password"} required minLength={create ? 8 : undefined} maxLength={120} aria-describedby={create ? "password-rules" : undefined} />
+      {create && <><p className="gw-field-help" id="password-rules">Use pelo menos 8 caracteres.</p><Field id="confirmation" name="confirmation" label="Confirme a senha" type="password" autoComplete="new-password" required maxLength={120} /></>}
+      {error && <Notice tone="error">{error}</Notice>}
+      <Button disabled={pending}>{pending ? "Aguarde…" : create ? "Criar conta" : "Entrar"}</Button>
+    </form>
+    <p className="gw-auth-switch">{create ? "Já tem conta?" : "Primeira vez aqui?"} <Link href={create ? "/login" : "/cadastro"}>{create ? "Entrar" : "Crie sua conta"}</Link></p>
+  </>;
+}
+
+export function SignOut() {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
+  return <><Button variant="secondary" disabled={pending} onClick={async () => {
+    setPending(true);
+    setError(false);
+    try {
+      const result = await authClient.signOut();
+      if (result.error) { setError(true); return; }
+      router.replace("/login"); router.refresh();
+    } catch { setError(true); } finally { setPending(false); }
+  }}>{pending ? "Saindo…" : "Sair da conta"}</Button>{error && <Notice tone="error">Não foi possível sair. Tente novamente.</Notice>}</>;
+}

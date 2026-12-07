@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { LocalModeProvider } from "@/store/LocalModeContext";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "GuessWord",
-  description: "Treino moderno de vocabulario em ingles com login, ranking e multiplayer.",
+  description: "Uma rotina de vocabulário para aprender inglês e acompanhar seu progresso.",
 };
 
 export default function RootLayout({
@@ -14,9 +13,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
-      <body>
-        <LocalModeProvider>{children}</LocalModeProvider>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
