@@ -3,10 +3,10 @@ import { defineConfig } from "drizzle-kit";
 
 loadEnvConfig(process.cwd());
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_URL_UNPOOLED;
 
 if (!databaseUrl) {
-  throw new Error("Set DATABASE_URL before running Drizzle commands.");
+  throw new Error("Set DATABASE_URL_UNPOOLED to the direct connection before running Drizzle commands.");
 }
 
 export default defineConfig({
