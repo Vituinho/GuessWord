@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 test.skip(process.env.GUESSWORD_NEON_INTEGRATION !== "1", "Requires the verified Neon development branch");
 
 test("real registration, login and OpenUI dashboard on desktop and mobile", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const url = process.env.DATABASE_URL;
   if (!url || !new URL(url).hostname.endsWith(".neon.tech")) throw new Error("Expected Neon development URL");
   const pool = new Pool({ connectionString: url, connectionTimeoutMillis: 10000 });
@@ -45,6 +45,75 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     await page.getByLabel("Senha", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Olá, Marina." })).toBeVisible();
+    await page.setViewportSize({ width: 1260, height: 840 });
+    const nav = page.getByRole("navigation", { name: "Navegação principal" });
+    await nav.getByRole("link", { name: "Vocabulário" }).click();
+    const first = page.getByRole("table").getByRole("link").first();
+    const word = (await first.innerText()).trim();
+    await first.click();
+    await expect(page.getByRole("heading", { name: word, exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Definição em inglês" })).toBeVisible();
+    const { rows: [fixture] } = await pool.query("select id from users where email=$1", [email]);
+    const { rows: [attempts] } = await pool.query("select count(*)::int as total from study_attempts where user_id=$1", [fixture.id]);
+    expect(attempts.total).toBe(0);
+    await page.getByRole("button", { name: "Favoritar", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Remover dos favoritos" })).toBeVisible();
+    await page.getByRole("link", { name: "Voltar ao vocabulário" }).click();
+    await page.getByRole("link", { name: "Favoritas", exact: true }).click();
+    await page.getByRole("table").getByRole("link", { name: word, exact: true }).click();
+    await page.getByRole("button", { name: "Remover dos favoritos" }).click();
+    await expect(page.getByRole("button", { name: "Favoritar", exact: true })).toBeVisible();
+
+    await nav.getByRole("link", { name: "Listas", exact: true }).click();
+    await page.getByRole("button", { name: "Criar lista" }).click();
+    await page.getByLabel("Nome da lista").fill("Coleção de teste");
+    await page.getByRole("button", { name: "Salvar lista" }).click();
+    await page.getByRole("link", { name: "Coleção de teste" }).click();
+    await page.getByRole("button", { name: "Editar lista" }).click();
+    await page.getByLabel("Nome da lista").fill("Coleção editada");
+    await page.getByRole("button", { name: "Salvar alterações" }).click();
+    await expect(page.getByRole("heading", { name: "Coleção editada" })).toBeVisible();
+    await page.getByLabel("Buscar no vocabulário").fill(word);
+    await page.getByRole("button", { name: "Buscar", exact: true }).click();
+    await page.getByRole("listitem").filter({ has: page.getByText(word, { exact: true }) }).getByRole("button", { name: "Adicionar palavra" }).click();
+    await expect(page.getByText("Palavras na lista: 1 · 0 estudadas · 0 conhecidas")).toBeVisible();
+    await page.getByRole("button", { name: "Remover palavra" }).click();
+    await expect(page.getByText("Lista vazia")).toBeVisible();
+    await page.getByRole("button", { name: "Excluir lista" }).click();
+    await page.getByRole("button", { name: "Confirmar exclusão" }).click();
+    await expect(page.getByText("Nenhuma lista criada")).toBeVisible();
+
+    await nav.getByRole("link", { name: "Aprender", exact: true }).click();
+    await page.getByRole("button", { name: "Digitação sem dicas" }).click();
+    await expect(page.getByRole("heading", { name: "Digite a palavra" })).toBeVisible();
+    const { rows: [challenge] } = await pool.query(
+      "select w.id, w.word, w.definition, w.definition_pt, w.example from study_sessions s join words w on w.id=s.word_id where s.user_id=$1 order by s.created_at desc limit 1",
+      [fixture.id],
+    );
+    const study = page.getByRole("main");
+    for (const value of [challenge.word, challenge.definition, challenge.definition_pt, challenge.example]) {
+      if (value) await expect(study.getByText(value, { exact: true })).toHaveCount(0);
+    }
+    await page.getByLabel("Sua resposta").fill(challenge.word);
+    await page.getByRole("button", { name: "Enviar resposta" }).click();
+    await expect(study.getByRole("heading", { name: challenge.word, exact: true })).toBeVisible();
+    await expect(study.getByText(challenge.example, { exact: true })).toBeVisible();
+    await pool.query("update user_word_progress set next_review_at=now()-interval '1 minute' where user_id=$1 and word_id=$2", [fixture.id, challenge.id]);
+    await nav.getByRole("link", { name: "Revisões", exact: true }).click();
+    await expect(page.getByText("Vencida em", { exact: false })).toBeVisible();
+    await page.getByRole("link", { name: "Iniciar revisão" }).click();
+    await page.getByRole("button", { name: "Digitação com dicas" }).click();
+    await expect(page.getByRole("heading", { name: "Digite a palavra" })).toBeVisible();
+    const letters = Array.from(challenge.word as string);
+    if (letters.length > 2) {
+      const initial = letters.map((letter, index) => index === 0 ? letter : "_").join(" ");
+      const midpoint = letters.map((letter, index) => index < 2 ? letter : "_").join(" ");
+      await expect(study.getByText(initial, { exact: true })).toBeVisible();
+      await expect(study.getByText(midpoint, { exact: true })).toBeVisible({ timeout: 16000 });
+    }
+    await page.getByLabel("Sua resposta").fill(challenge.word);
+    await page.getByRole("button", { name: "Enviar resposta" }).click();
+    await expect(study.getByRole("heading", { name: challenge.word, exact: true })).toBeVisible();
   } finally {
     try { if (confirmed) await pool.query("delete from users where email=$1", [email]); }
     finally { await pool.end(); }
