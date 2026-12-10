@@ -31,6 +31,19 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Vocabulário" }).click();
     await expect(page.getByRole("heading", { name: "Vocabulário" })).toBeVisible();
     await expect(page.getByRole("table")).toBeVisible();
+    const { rows: [apple] } = await pool.query("select id,example_translation from words where word_key='apple'");
+    expect(apple.example_translation).toBe("Ela levou uma maçã para o almoço.");
+    await page.goto(`/vocabulario?palavra=${apple.id}`);
+    await expect(page.getByRole("heading", { name: "apple", exact: true })).toBeVisible();
+    await expect(page.getByText(apple.example_translation, { exact: true })).toBeVisible();
+    await expect(page.getByText("Inglês americano", { exact: false })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Combinações comuns" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Antônimos no contexto" })).toHaveCount(0);
+    await page.evaluate(() => {
+      window.speechSynthesis.speak = utterance => { document.body.dataset.spoken = utterance.text; };
+    });
+    await page.getByRole("button", { name: "Ouvir voz sintetizada" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-spoken", "apple");
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.getByLabel("Abrir navegação").click();

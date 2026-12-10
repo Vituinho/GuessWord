@@ -4,6 +4,8 @@ import { WORD_VIEWS, type WordView } from "@/domain/vocabulary/library";
 import { requirePlatformUser } from "@/server/auth/platform-session";
 import { getProgress, getWord, listWords } from "@/server/vocabulary/library";
 import { FavoriteButton } from "@/features/vocabulary-controls";
+import { SynthesizedPronunciation } from "@/features/synthesized-pronunciation";
+import type { LexicalContent } from "@/domain/vocabulary/curation";
 
 const labels: Partial<Record<WordView, string>> = { current: "Nível atual", studied: "Minhas palavras", known: "Conhecidas", lost: "Perdidas", favorites: "Favoritas", due: "Revisões pendentes" };
 const formatDate = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Sao_Paulo" });
@@ -24,6 +26,7 @@ export default async function VocabularyPage({ searchParams }: { searchParams: P
   if (typeof query.palavra === "string") {
     const id = Number(query.palavra);
     const word = /^\d+$/.test(query.palavra) && id > 0 && id <= 2147483647 ? await getWord(user.id, id) : null;
+    const content = (word?.metadata as { curation?: LexicalContent } | null)?.curation;
     return <>
       <Link className="gw-text-link" href={`/vocabulario?${filters}`}>Voltar ao vocabulário</Link>
       {word ? <>
@@ -31,9 +34,16 @@ export default async function VocabularyPage({ searchParams }: { searchParams: P
           <FavoriteButton key={word.id} id={word.id} favorite={word.progress.isFavorite} />
         </div>
         <section className="gw-panel gw-word-content" aria-label="Conteúdo da palavra">
+          <div><h2>Pronúncia</h2>
+            {content?.phonetic_us && <p>Inglês americano <span lang="en">{content.phonetic_us}</span></p>}
+            {content?.phonetic_uk && <p>Inglês britânico <span lang="en">{content.phonetic_uk}</span></p>}
+            <SynthesizedPronunciation word={word.word} />
+          </div>
           {word.definitionPt && <div><h2>Significado em português</h2><p>{word.definitionPt}</p></div>}
           <div><h2>Definição em inglês</h2><p lang="en">{word.definition}</p></div>
           <div><h2>Exemplo</h2><p lang="en">{word.example}</p>{word.exampleTranslation && <p>{word.exampleTranslation}</p>}</div>
+          {([["synonyms", "Sinônimos no contexto"], ["antonyms", "Antônimos no contexto"], ["collocations", "Combinações comuns"]] as const).map(([field, label]) =>
+            content?.[field]?.length ? <div key={field}><h2>{label}</h2><ul className="gw-actions">{content[field].map(term => <li key={term} lang="en"><Badge>{term}</Badge></li>)}</ul></div> : null)}
         </section>
         <section className="gw-panel"><div className="gw-panel-heading"><h2>Seu progresso</h2><Badge>{status(word.progress)}</Badge></div>
           <dl className="gw-list"><div className="gw-row"><dt>Acertos</dt><dd>{word.progress.correctAttempts}</dd></div>
