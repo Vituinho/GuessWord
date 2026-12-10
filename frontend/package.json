@@ -15,7 +15,9 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx src/server/db/seed.ts"
+    "db:seed": "tsx src/server/db/seed.ts",
+    "catalog:build": "tsx src/server/db/build-curated-catalog.ts",
+    "db:seed:curated": "tsx src/server/db/sync-curated-catalog.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.29",

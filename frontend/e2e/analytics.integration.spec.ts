@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Pool } from "@neondatabase/serverless";
 import { expect, test } from "@playwright/test";
+import { getKnownWordsRequired } from "../src/domain/vocabulary/levels";
 
 test.skip(process.env.GUESSWORD_NEON_INTEGRATION !== "1", "Requires development Neon");
 
@@ -25,6 +26,7 @@ test("private analytics match recorded history across periods and filters", asyn
     }
     const { rows: [owner] } = await pool.query("select id from users where email=$1", [emails[0]]);
     const { rows: [first, old] } = await pool.query("select id,word from words where level='A1' order by id limit 2");
+    const { rows: [a1] } = await pool.query("select count(*)::int as total from words where level='A1'");
     const { rows: [days] } = await pool.query(`
       select to_char((now() at time zone 'America/Sao_Paulo')::date-3,'DD/MM/YYYY') as recent,
              to_char((now() at time zone 'America/Sao_Paulo')::date-10,'DD/MM/YYYY') as older
@@ -57,8 +59,8 @@ test("private analytics match recorded history across periods and filters", asyn
     for (const [label, value] of [["Palavras estudadas", "2"], ["Conhecidas", "1"], ["Perdidas", "1"], ["Tentativas", "22"], ["Dias estudados", "2"], ["Revisões pendentes", "1"]]) {
       await expect(summary.locator("div").filter({ hasText: label }).locator("dd")).toHaveText(value);
     }
-    await expect(page.getByText("Faltam 79 para desbloquear A2.", { exact: false })).toBeVisible();
-    await expect(page.getByRole("row", { name: /A1 100 2 1/ })).toContainText("Atual");
+    await expect(page.getByText(`Faltam ${getKnownWordsRequired(a1.total)! - 1} para desbloquear A2.`, { exact: false })).toBeVisible();
+    await expect(page.getByRole("row", { name: new RegExp(`A1 ${a1.total} 2 1`) })).toContainText("Atual");
     await expect(page.getByTestId("period-attempts")).toHaveText("21 tentativas");
     await page.getByText("Consultar dados diários", { exact: true }).click();
     const daily = page.locator(".gw-chart-data");

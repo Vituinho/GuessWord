@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { Pool } from "@neondatabase/serverless";
+import { getKnownWordsRequired } from "../src/domain/vocabulary/levels";
 
 test.skip(process.env.GUESSWORD_NEON_INTEGRATION !== "1", "Requires an explicitly selected Neon development database");
 
@@ -153,16 +154,18 @@ test("persists authenticated study and deduplicates concurrent submissions", asy
       expect(results.map(result => result.progress.consecutiveCorrect).sort()).toEqual([1, 2]);
       expect(results.map(result => result.progress.attempts).sort()).toEqual([7, 8]);
     });
+    const { rows: [catalog] } = await database.query("select count(*)::int as total from words where level='A1'");
+    const required = getKnownWordsRequired(catalog.total)!;
     await test.step("parallel words unlock A2 once and a later error cannot relock it", async () => {
-      const { rows: candidates } = await database.query("select id,word from words where level='A1' and id<>$1 order by id limit 81", [word.word_id]);
+      const { rows: candidates } = await database.query("select id,word from words where level='A1' and id<>$1 order by id limit $2", [word.word_id, required + 1]);
       await database.query(
         `insert into user_word_progress (user_id,word_id,attempts,correct_attempts,consecutive_correct)
          select $1,id,2,2,2 from words where id=any($2::int[])
          on conflict (user_id,word_id) do update set attempts=2,correct_attempts=2,incorrect_attempts=0,consecutive_correct=2`,
-        [user.id, candidates.slice(0, 79).map(row => row.id)],
+        [user.id, candidates.slice(0, required - 1).map(row => row.id)],
       );
       await database.query("update user_word_progress set consecutive_correct=0 where user_id=$1 and word_id=$2", [user.id, word.word_id]);
-      const edge = candidates.slice(79);
+      const edge = candidates.slice(required - 1);
       await database.query(
         "insert into user_word_progress (user_id,word_id,attempts,correct_attempts,consecutive_correct) select $1,id,1,1,1 from words where id=any($2::int[]) on conflict (user_id,word_id) do update set consecutive_correct=1",
         [user.id, edge.map(row => row.id)],
@@ -192,7 +195,7 @@ test("persists authenticated study and deduplicates concurrent submissions", asy
         const progress = await (await owner.get(`${root}/progress`)).json();
         expect(progress).toMatchObject({ currentLevel: "A2", totals: { total: 600, pendingReviews: 1 } });
         expect(progress.byLevel).toHaveLength(6);
-        expect(progress.totals.studied).toBeGreaterThanOrEqual(81);
+        expect(progress.totals.studied).toBeGreaterThanOrEqual(required + 1);
         expect((await (await owner.get(`${root}?view=due`)).json()).items).toEqual([
           expect.objectContaining({ id: word.word_id }),
         ]);

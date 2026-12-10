@@ -91,11 +91,11 @@ export async function getHistory(userId: string, page: Page, order: "asc" | "des
   const mode = filters.mode === "review" ? eq(s.queue, "due_reviews")
     : filters.mode ? and(eq(a.mode, filters.mode), eq(s.queue, "current_level")) : undefined;
   const rows = await db.select({
-    id: a.id, word: wordSummary, answer: a.answer, correct: a.correct,
+    id: a.id, word: { ...wordSummary, level: s.level }, answer: a.answer, correct: a.correct,
     timedOut: a.timedOut, mode: a.mode, queue: s.queue, seconds: a.secondsSpent, createdAt: a.createdAt,
   }).from(a).innerJoin(w, eq(w.id, a.wordId))
     .innerJoin(s, and(eq(s.id, a.sessionId), eq(s.userId, userId)))
-    .where(and(eq(a.userId, userId), filters.level ? eq(w.level, filters.level) : undefined,
+    .where(and(eq(a.userId, userId), filters.level ? eq(s.level, filters.level) : undefined,
       filters.result ? results[filters.result] : undefined, mode, term ? ilike(w.word, term) : undefined))
     .orderBy(sort(a.createdAt), sort(a.id)).limit(page.limit + 1).offset(page.offset);
   return paginate(rows, page);
