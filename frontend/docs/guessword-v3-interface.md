@@ -19,3 +19,15 @@ The library opens at the level determined by the server and includes personal vi
 Private lists support creation, editing, deletion, search for additions from the current level or previously studied words, item removal, and personal coverage. Reviews retain the server order and show the due date and error count. The study screen requests the second hint at the midpoint and leaves its authorization to the server. It renders the answer, definitions, and example from the submission response.
 
 Mastery classification and password recovery remain unavailable.
+
+## Learning analytics
+
+`/progresso` combines the existing level and word progress service with server-side PostgreSQL aggregates. The page requires a Better Auth session and accepts only display filters. It is rendered per request. OpenUI remains on the home dashboard.
+
+- Studied words are distinct word IDs in recorded attempts. Study days are distinct calendar dates in `America/Sao_Paulo`.
+- Recorded attempts include submitted timeouts as incorrect, consistently with the study service. Accuracy is correct attempts divided by recorded attempts. An empty denominator displays no rate.
+- Known, lost, pending review, and completed levels come from existing progress rules. Level coverage is known divided by available words. The advancement target uses the existing server domain rule.
+- The 7, 30, and 90 day periods include today and the preceding calendar days. All time begins at the first recorded study day. Only charts and modality totals use the selected period. The summary is lifetime and the paginated history has its own filters.
+- The vocabulary curve counts the first recorded attempt for each word, including the cumulative baseline before the selected period. A historical known curve requires confidence that the complete sequence of attempts is available.
+- A session's recorded review queue separates reviews from the two hint modes. Difficulty uses recorded error counts, while the attention queue uses existing overdue and lost states.
+- The daily aggregate, first-attempt aggregate, and modality breakdown are computed in SQL. History uses bounded pages and a stable date and ID sort. No new tables, indexes, or dependencies are required.

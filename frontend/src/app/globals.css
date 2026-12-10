@@ -118,6 +118,27 @@ button:disabled { opacity: .58; cursor: not-allowed; }
 .gw-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin: 1rem 0; }
 .gw-filters .gw-field { flex: 1 1 10rem; }
 .gw-study { display: grid; gap: 1rem; max-width: 44rem; }
+.gw-progress-current { margin-top: 1.4rem; }
+.gw-progress-metrics { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .7rem 0; }
+.gw-chart { margin-top: 1.25rem; padding: 1rem 0; border-top: 1px solid var(--edge); }
+.gw-chart-scroll { overflow-x: auto; }
+.gw-chart svg { width: 100%; min-width: 28rem; display: block; }
+.gw-chart text { fill: var(--muted); font-size: 12px; }
+.gw-chart-grid { stroke: var(--edge); }
+.gw-chart-line { stroke: var(--color-accent); stroke-width: 2; fill: none; }
+.gw-chart-correct { fill: var(--color-accent); }
+.gw-chart-error { fill: var(--error-bg); }
+.gw-chart-hatch { stroke: var(--error); }
+.gw-chart-tip { opacity: 0; pointer-events: none; }
+.gw-chart-tip rect { fill: var(--color-brand); }
+.gw-chart-tip text { fill: white; }
+.gw-chart-point:hover .gw-chart-tip, .gw-chart-point:focus .gw-chart-tip { opacity: 1; }
+.gw-chart-legend { display: flex; flex-wrap: wrap; gap: .8rem; color: var(--muted); font-size: .85rem; }
+.gw-chart-legend span { display: inline-flex; gap: .35rem; align-items: center; }
+.gw-chart-legend i { background: var(--color-accent); display: block; width: .7rem; height: .7rem; border-radius: .15rem; }
+.gw-chart-legend span + span i { background: repeating-linear-gradient(135deg,var(--error), var(--error) 1px, var(--error-bg) 1px, var(--error-bg) 4px); }
+.gw-chart-data, .gw-attention-title { margin-top: 1rem; }
+.gw-chart-data summary { cursor: pointer; font-weight: 650; color: var(--color-brand); }
 .gw-text-link { color: var(--color-brand); font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
 .gw-library-progress { display: grid; gap: .85rem; }
 .gw-word-content { display: grid; gap: 1.2rem; }
