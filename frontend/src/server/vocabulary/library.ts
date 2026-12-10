@@ -1,7 +1,8 @@
 import "server-only";
 import { and, asc, count, desc, eq, getTableColumns, gt, gte, ilike, lt, lte, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { studyAttempts as a, userLevelProgress as levels, userWordProgress as p, words as w } from "@/server/db/schema";
+import { studyAttempts as a, studySessions as s, userLevelProgress as levels, userWordProgress as p, words as w } from "@/server/db/schema";
+import type { HistoryFilters } from "@/domain/learning/analytics";
 import { CEFR_LEVELS, getCurrentLevel } from "@/domain/vocabulary/levels";
 import { KNOWN_AFTER_CONSECUTIVE_CORRECT, isKnown } from "@/domain/learning/policy";
 import { accuracy, paginate, type Page, type WordView } from "@/domain/vocabulary/library";
@@ -83,12 +84,19 @@ export async function getProgress(userId: string) {
   return { currentLevel: getCurrentLevel(completed), byLevel, totals: { ...totals, accuracy: accuracy(totals.correct, totals.attempts) } };
 }
 
-export async function getHistory(userId: string, page: Page, order: "asc" | "desc") {
+export async function getHistory(userId: string, page: Page, order: "asc" | "desc", filters: HistoryFilters = {}) {
   const sort = order === "asc" ? asc : desc;
+  const term = filters.search && `%${filters.search.replace(/[\\%_]/g, "\\$&")}%`;
+  const results = { correct: eq(a.correct, true), incorrect: and(eq(a.correct, false), eq(a.timedOut, false)), timed_out: eq(a.timedOut, true) };
+  const mode = filters.mode === "review" ? eq(s.queue, "due_reviews")
+    : filters.mode ? and(eq(a.mode, filters.mode), eq(s.queue, "current_level")) : undefined;
   const rows = await db.select({
     id: a.id, word: wordSummary, answer: a.answer, correct: a.correct,
-    timedOut: a.timedOut, mode: a.mode, createdAt: a.createdAt,
-  }).from(a).innerJoin(w, eq(w.id, a.wordId)).where(eq(a.userId, userId))
+    timedOut: a.timedOut, mode: a.mode, queue: s.queue, seconds: a.secondsSpent, createdAt: a.createdAt,
+  }).from(a).innerJoin(w, eq(w.id, a.wordId))
+    .innerJoin(s, and(eq(s.id, a.sessionId), eq(s.userId, userId)))
+    .where(and(eq(a.userId, userId), filters.level ? eq(w.level, filters.level) : undefined,
+      filters.result ? results[filters.result] : undefined, mode, term ? ilike(w.word, term) : undefined))
     .orderBy(sort(a.createdAt), sort(a.id)).limit(page.limit + 1).offset(page.offset);
   return paginate(rows, page);
 }
