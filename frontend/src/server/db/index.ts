@@ -1,2 +1,2 @@
 import "server-only";
-export { db } from "./client";
+export { db, withDbTransaction } from "./client";

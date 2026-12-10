@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
-import { db } from "@/server/db";
+import { db, withDbTransaction } from "@/server/db";
 import { vocabularyLists as lists, vocabularyListItems as items, words, userWordProgress } from "@/server/db/schema";
 import { paginate, type Page } from "@/domain/vocabulary/library";
 import { known, ownProgress, studied, wordSummary, progressFields, summarizeWord } from "./library";
@@ -24,7 +24,7 @@ export async function getLists(userId: string, page: Page) {
 }
 
 export async function getList(userId: string, id: string, page: Page) {
-  return db.transaction(async tx => {
+  return withDbTransaction(async tx => {
     const [list] = await tx.select({ ...listFields, progress: stats }).from(lists)
       .leftJoin(items, eq(items.listId, lists.id))
       .leftJoin(userWordProgress, and(eq(userWordProgress.userId, userId), eq(userWordProgress.wordId, items.wordId)))
@@ -54,7 +54,7 @@ export async function removeList(userId: string, id: string) {
 }
 
 export async function setListItem(userId: string, id: string, wordId: number, present: boolean) {
-  return db.transaction(async tx => {
+  return withDbTransaction(async tx => {
     const [list] = await tx.select({ id: lists.id }).from(lists).where(owned(userId, id)).for("update");
     if (!list) return null;
     if (present) {

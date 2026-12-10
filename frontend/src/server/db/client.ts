@@ -22,3 +22,17 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 export const db = drizzle({ client: pool, schema });
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type TransactionConfig = Parameters<typeof db.transaction>[1];
+
+export async function withDbTransaction<T>(run: (tx: Transaction) => Promise<T>, config?: TransactionConfig): Promise<T> {
+  // Lease a connection explicitly. Drizzle's Pool instanceof check can fail
+  // when a server bundler resolves two copies of the Neon driver's exports.
+  const client = await pool.connect();
+  try {
+    return await drizzle({ client, schema }).transaction(run, config);
+  } finally {
+    client.release();
+  }
+}

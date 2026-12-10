@@ -29,7 +29,7 @@ import {
   type PublicChallenge,
   type StudyQueue,
 } from "@/domain/learning/policy";
-import { db } from "@/server/db";
+import { withDbTransaction } from "@/server/db";
 import {
   studyAttempts,
   studySessions,
@@ -72,7 +72,7 @@ export async function createStudyChallenge(
   queue: StudyQueue = "current_level",
   now = new Date(),
 ): Promise<PublicChallenge> {
-  return db.transaction(async (tx) => {
+  return withDbTransaction(async (tx) => {
     await lockUser(tx, userId);
     await ensureInitialLevel(tx, userId, now);
 
@@ -161,7 +161,7 @@ export async function revealSecondHint(
   challengeId: string,
   now = new Date(),
 ): Promise<{ position: number; letter: string } | null> {
-  return db.transaction(async (tx) => {
+  return withDbTransaction(async (tx) => {
     await lockUser(tx, userId);
     const [session] = await tx
       .select()
@@ -220,7 +220,28 @@ export async function submitStudyAnswer(
   answer: string,
   now = new Date(),
 ): Promise<AttemptFeedback> {
-  return db.transaction(async (tx) => {
+  try {
+    return await recordStudyAnswer(userId, challengeId, answer, now);
+  } catch (error) {
+    const databaseError = error instanceof Error ? error.cause ?? error : error;
+    if (!databaseError || typeof databaseError !== "object" ||
+        !("code" in databaseError) || databaseError.code !== "23505" ||
+        !("constraint" in databaseError) || databaseError.constraint !== "study_attempts_session_id_unique") {
+      throw error;
+    }
+    // The failed transaction rolled back its progress update. Read the winning
+    // attempt in a new transaction through the same ownership check.
+    return recordStudyAnswer(userId, challengeId, answer, now);
+  }
+}
+
+async function recordStudyAnswer(
+  userId: string,
+  challengeId: string,
+  answer: string,
+  now: Date,
+): Promise<AttemptFeedback> {
+  return withDbTransaction(async (tx) => {
     await lockUser(tx, userId);
     const [session] = await tx
       .select()
@@ -348,7 +369,9 @@ export async function submitStudyAnswer(
   });
 }
 
-async function lockUser(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], userId: string): Promise<void> {
+type StudyTransaction = Parameters<Parameters<typeof withDbTransaction>[0]>[0];
+
+async function lockUser(tx: StudyTransaction, userId: string): Promise<void> {
   const [user] = await tx.select({ id: users.id })
     .from(users)
     .where(eq(users.id, userId))
@@ -361,7 +384,7 @@ async function lockUser(tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
 }
 
 async function ensureInitialLevel(
-  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  tx: StudyTransaction,
   userId: string,
   now: Date,
 ): Promise<void> {
@@ -371,7 +394,7 @@ async function ensureInitialLevel(
 }
 
 async function findCurrentLevel(
-  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  tx: StudyTransaction,
   userId: string,
 ): Promise<CefrLevel | null> {
   const rows = await tx.select({ level: userLevelProgress.level, completedAt: userLevelProgress.completedAt })
@@ -382,7 +405,7 @@ async function findCurrentLevel(
 }
 
 async function maybeCompleteLevel(
-  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  tx: StudyTransaction,
   userId: string,
   level: CefrLevel,
   now: Date,
