@@ -12,4 +12,10 @@ Tokens live in `src/app/globals.css`. The main palette uses navy `#080D20`, blue
 
 `src/features/dashboard/openui-dashboard.tsx` registers the level, review, and metric components and renders them with the OpenUI React runtime. The server composes a fixed OpenUI Lang program from the authenticated user's metrics. No model request or Gateway key is required for that program. Authentication, navigation, and direct server reads remain ordinary Next.js components.
 
-The supporting routes provide a basic paginated vocabulary view, review queue, a starter exercise in both modes, list creation and read views, history, and account information. Full vocabulary details and list editing, richer study and review flows, and mastery classification are future work. Password recovery is unavailable until a recovery delivery flow exists.
+## Vocabulary and practice
+
+The library opens at the level determined by the server and includes personal views for studied, known, lost, favorite, and due words. Search and pagination retain their filters when returning from a word detail. Opening a detail reads the catalog and progress without recording a study attempt. Favorites and list changes use the authenticated vocabulary routes.
+
+Private lists support creation, editing, deletion, search for additions from the current level or previously studied words, item removal, and personal coverage. Reviews retain the server order and show the due date and error count. The study screen requests the second hint at the midpoint and leaves its authorization to the server. It renders the answer, definitions, and example from the submission response.
+
+Mastery classification and password recovery remain unavailable.

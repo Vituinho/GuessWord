@@ -23,7 +23,6 @@ export function StudyStarter({ queue }: { queue: StudyQueue }) {
   const [challenge, setChallenge] = useState<PublicChallenge | null>(null);
   const [feedback, setFeedback] = useState<AttemptFeedback | null>(null);
   const [hint, setHint] = useState<{ position: number; letter: string } | null>(null);
-  const [hintUsed, setHintUsed] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -32,6 +31,26 @@ export function StudyStarter({ queue }: { queue: StudyQueue }) {
     if (!challenge || feedback) return;
     const timer = window.setInterval(() => setSeconds(Math.max(0, Math.ceil((Date.parse(challenge.expiresAt) - Date.now()) / 1000))), 250);
     return () => window.clearInterval(timer);
+  }, [challenge, feedback]);
+
+  useEffect(() => {
+    if (!challenge?.prompt || feedback) return;
+    const challengeId = challenge.challengeId;
+    const controller = new AbortController();
+    const expires = Date.parse(challenge.expiresAt);
+    let timeout: number;
+    async function reveal() {
+      if (Date.now() >= expires || controller.signal.aborted) return;
+      try {
+        const response = await fetch(`${endpoint}/${challengeId}/hint`, { method: "POST", signal: controller.signal });
+        if (response.status === 425) { timeout = window.setTimeout(reveal, 250); return; }
+        if (!response.ok) return;
+        const result = await response.json() as { hint: { position: number; letter: string } | null };
+        if (!controller.signal.aborted) setHint(result.hint);
+      } catch { /* The first hint remains usable if the second request cannot complete. */ }
+    }
+    timeout = window.setTimeout(reveal, Math.max(0, expires - Date.now() - challenge.timerSeconds * 500));
+    return () => { window.clearTimeout(timeout); controller.abort(); };
   }, [challenge, feedback]);
 
   async function run(operation: () => Promise<void>) {
@@ -53,14 +72,10 @@ export function StudyStarter({ queue }: { queue: StudyQueue }) {
         })}>{label}</Button>)}
     </>}
     {challenge && !feedback && <>
-      <div className="gw-panel-heading"><h2>Digite a palavra</h2><Badge>{seconds} s</Badge></div>
+      <div className="gw-panel-heading"><h2>Digite a palavra</h2><div role="timer" aria-label="Tempo restante"><Badge>{seconds} s</Badge></div></div>
       {challenge.prompt && <>
         <p>{challenge.prompt.definitionPt ?? "Definição em português indisponível."}</p>
-        <p lang="en">{Array.from({ length: challenge.prompt.wordLength }, (_, i) => (challenge.prompt?.revealedLetters.find(letter => letter.position === i)?.letter ?? (hint?.position === i ? hint.letter : "_"))).join(" ")}</p>
-        <Button variant="secondary" disabled={pending || hintUsed || seconds === 0 || seconds > challenge.timerSeconds / 2} onClick={() => void run(async () => {
-          const result = await post<{ hint: typeof hint }>(`${endpoint}/${challenge.challengeId}/hint`);
-          setHint(result.hint); setHintUsed(true);
-        })}>Revelar próxima letra</Button>
+        <p lang="en" aria-live="polite">{Array.from({ length: challenge.prompt.wordLength }, (_, i) => (challenge.prompt?.revealedLetters.find(letter => letter.position === i)?.letter ?? (hint?.position === i ? hint.letter : "_"))).join(" ")}</p>
       </>}
       {!seconds && <Notice tone="error">Tempo esgotado. Envie para ver o resultado.</Notice>}
       <form className="gw-form" onSubmit={(event: FormEvent<HTMLFormElement>) => {
@@ -72,8 +87,9 @@ export function StudyStarter({ queue }: { queue: StudyQueue }) {
     {feedback && <>
       <Notice tone={feedback.correct ? "success" : "error"}>{feedback.correct ? "Resposta correta." : feedback.timedOut ? "Tempo esgotado." : "Resposta incorreta."}</Notice>
       <h2 lang="en">{feedback.word.word}</h2>
-      <p>{feedback.word.definitionPt ?? feedback.word.definition}</p><p lang="en">{feedback.word.example}</p>
-      <Button variant="secondary" onClick={() => { setChallenge(null); setFeedback(null); setHint(null); setHintUsed(false); }}>Praticar outra palavra</Button>
+      {feedback.word.definitionPt && <p>{feedback.word.definitionPt}</p>}
+      <p lang="en">{feedback.word.definition}</p><p lang="en">{feedback.word.example}</p>
+      <Button variant="secondary" onClick={() => { setChallenge(null); setFeedback(null); setHint(null); }}>Praticar outra palavra</Button>
     </>}
     {error && <Notice tone="error">{error}</Notice>}
   </section>;
