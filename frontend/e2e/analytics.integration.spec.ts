@@ -1,0 +1,91 @@
+import { randomUUID } from "node:crypto";
+import { Pool } from "@neondatabase/serverless";
+import { expect, test } from "@playwright/test";
+
+test.skip(process.env.GUESSWORD_NEON_INTEGRATION !== "1", "Requires development Neon");
+
+test("private analytics match recorded history across periods and filters", async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString || !new URL(connectionString).hostname.endsWith(".neon.tech")) throw new Error("Expected development Neon");
+  const pool = new Pool({ connectionString, connectionTimeoutMillis: 10000 });
+  const emails = [0, 1].map(() => `guessword-test-${randomUUID()}@example.com`);
+  const second = await browser.newPage();
+  let safe = false;
+  try {
+    const { rows: [branch] } = await pool.query("select current_database()='neondb' and current_setting('neon.branch_id',true)=$1 as ok", ["br-holy-shape-b6jokil2"]);
+    expect(branch.ok).toBe(true);
+    safe = true;
+    const base = "http://127.0.0.1:3100";
+    for (const [i, client] of [page, second].entries()) {
+      const signup = await client.request.post(`${base}/api/auth/sign-up/email`, {
+        headers: { origin: base }, data: { email: emails[i], name: "Analytics fixture", password: randomUUID() },
+      });
+      expect(signup.status()).toBe(200);
+    }
+    const { rows: [owner] } = await pool.query("select id from users where email=$1", [emails[0]]);
+    const { rows: [first, old] } = await pool.query("select id,word from words where level='A1' order by id limit 2");
+    const { rows: [days] } = await pool.query(`
+      select to_char((now() at time zone 'America/Sao_Paulo')::date-3,'DD/MM/YYYY') as recent,
+             to_char((now() at time zone 'America/Sao_Paulo')::date-10,'DD/MM/YYYY') as older
+    `);
+    await pool.query(`
+      with seed as (
+        select i, gen_random_uuid() as id, case when i=22 then $3::int else $2::int end as word_id,
+          (((now() at time zone 'America/Sao_Paulo')::date - case when i=22 then 9 else 2 end)
+           + interval '1 hour' + i * interval '1 second') at time zone 'UTC' as at
+        from generate_series(1,22) i
+      ), challenges as (
+        insert into study_sessions(id,user_id,word_id,level,mode,queue,started_at,expires_at,submitted_at)
+        select id,$1,word_id,'A1','typed_with_hints',case when i=22 then 'due_reviews'::study_queue else 'current_level'::study_queue end, at - interval '5 seconds',at+interval '15 seconds',at from seed
+        returning id
+      )
+      insert into study_attempts(session_id,user_id,word_id,answer,correct,seconds_spent,mode,created_at)
+      select seed.id,$1,word_id,case when i=22 then 'isolated-analytics-answer' else 'answer' end,
+        i not in (1,22),5,'typed_with_hints',at from seed join challenges using(id)
+    `, [owner.id, first.id, old.id]);
+    await pool.query(`
+      insert into user_word_progress(user_id,word_id,attempts,correct_attempts,incorrect_attempts,consecutive_correct,last_answered_at,next_review_at)
+      select $1, word_id,count(*)::int,count(*) filter(where correct)::int,count(*) filter(where not correct)::int,
+        case when word_id=$2 then 20 else 0 end,max(created_at),case when word_id=$2 then now()+interval '1 day' else now()-interval '1 day' end
+      from study_attempts where user_id=$1 group by word_id
+    `, [owner.id, first.id]);
+    const response = await page.goto("/progresso?period=7");
+    expect(response?.headers()["cache-control"]).toMatch(/private|no-store/);
+    await expect(page.getByRole("heading", { name: "Meu progresso" })).toBeVisible();
+    const summary = page.getByLabel("Resumo geral");
+    for (const [label, value] of [["Palavras estudadas", "2"], ["Conhecidas", "1"], ["Perdidas", "1"], ["Tentativas", "22"], ["Dias estudados", "2"], ["Revisões pendentes", "1"]]) {
+      await expect(summary.locator("div").filter({ hasText: label }).locator("dd")).toHaveText(value);
+    }
+    await expect(page.getByText("Faltam 79 para desbloquear A2.", { exact: false })).toBeVisible();
+    await expect(page.getByRole("row", { name: /A1 100 2 1/ })).toContainText("Atual");
+    await expect(page.getByTestId("period-attempts")).toHaveText("21 tentativas");
+    await page.getByText("Consultar dados diários", { exact: true }).click();
+    const daily = page.locator(".gw-chart-data");
+    await expect(daily.getByRole("row").filter({ hasText: days.recent })).toContainText("21");
+    await expect(daily.getByRole("row").filter({ hasText: days.older })).toHaveCount(0);
+    await expect(daily.locator("tbody tr")).toHaveCount(7);
+    await page.getByRole("link", { name: "30 dias", exact: true }).click();
+    await expect(page.getByTestId("period-attempts")).toHaveText("22 tentativas");
+    await expect(page.getByRole("row", { name: /^Revisão 1 0 1/ })).toBeVisible();
+    const history = page.locator("#historico");
+    await expect(history.locator("tbody tr")).toHaveCount(20);
+    await history.getByRole("link", { name: "Próxima" }).click();
+    await expect(history.locator("tbody tr")).toHaveCount(2);
+    await history.getByLabel("Buscar no histórico").fill(old.word);
+    await history.getByLabel("Modalidade").selectOption("review");
+    await history.getByLabel("Resultado").selectOption("incorrect");
+    await history.getByLabel("Nível").selectOption("A1");
+    await history.getByRole("button", { name: "Filtrar histórico" }).click();
+    await expect(history.locator("tbody tr")).toHaveCount(1);
+    await expect(history.getByText("isolated-analytics-answer")).toBeVisible();
+    await expect(page.getByTestId("period-attempts")).toHaveText("22 tentativas");
+    await second.goto(`/progresso?period=all&userId=${owner.id}`);
+    await expect(second.getByText("Sem tentativas neste período")).toBeVisible();
+    await expect(second.getByText("isolated-analytics-answer")).toHaveCount(0);
+    await expect(second.getByLabel("Resumo geral").locator("div").filter({ hasText: "Tentativas" }).locator("dd")).toHaveText("0");
+  } finally {
+    try { if (safe) await pool.query("delete from users where email in ($1,$2)", emails); }
+    finally { await second.close(); await pool.end(); }
+  }
+});
