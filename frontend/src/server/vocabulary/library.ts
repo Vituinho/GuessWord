@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, getTableColumns, gt, gte, ilike, lt, lte, or
 import { db } from "@/server/db";
 import { studyAttempts as a, studySessions as s, userLevelProgress as levels, userWordProgress as p, words as w } from "@/server/db/schema";
 import type { HistoryFilters } from "@/domain/learning/analytics";
-import { CEFR_LEVELS, getCurrentLevel } from "@/domain/vocabulary/levels";
+import { CEFR_LEVELS, getCurrentLevel, type CefrLevel } from "@/domain/vocabulary/levels";
 import { KNOWN_AFTER_CONSECUTIVE_CORRECT, isKnown } from "@/domain/learning/policy";
 import { accuracy, paginate, type Page, type WordView } from "@/domain/vocabulary/library";
 
@@ -38,15 +38,16 @@ async function completedLevels(userId: string) {
   return new Set(rows.filter(row => row.completedAt).map(row => row.level));
 }
 
-export async function listWords(userId: string, options: Page & { view: WordView; search?: string; partOfSpeech?: string }) {
+export async function listWords(userId: string, options: Page & { view: WordView; search?: string; partOfSpeech?: string; cefr?: CefrLevel }) {
   if (options.view === "mastered") return { ...paginate([], options), available: false };
   const level = options.view === "current" ? getCurrentLevel(await completedLevels(userId)) : null;
   if (options.view === "current" && !level) return { ...paginate([], options), available: true };
-  const views = { current: level ? eq(w.level, level) : undefined, studied, known, lost, due, favorites: eq(p.isFavorite, true) };
+  const views = { current: level ? eq(w.level, level) : undefined, catalog: undefined, studied, known, lost, due, favorites: eq(p.isFavorite, true) };
   const term = options.search && `%${options.search.replace(/[\\%_]/g, "\\$&")}%`;
   const rows = await db.select({ word: wordSummary, progress: progressFields }).from(w)
     .leftJoin(p, ownProgress(userId))
-    .where(and(views[options.view], term ? or(ilike(w.word, term), ilike(w.definitionPt, term)) : undefined,
+    .where(and(views[options.view], options.cefr ? eq(w.level, options.cefr) : undefined,
+      term ? or(ilike(w.word, term), ilike(w.definitionPt, term)) : undefined,
       options.partOfSpeech ? eq(w.partOfSpeech, options.partOfSpeech) : undefined))
     .orderBy(...(options.view === "due" ? [asc(p.nextReviewAt), asc(w.wordKey)] : [asc(w.wordKey)]))
     .limit(options.limit + 1).offset(options.offset);

@@ -1,5 +1,5 @@
 export const MAX_PAGE_SIZE = 50;
-export const WORD_VIEWS = ["current", "studied", "known", "lost", "favorites", "due", "mastered"] as const;
+export const WORD_VIEWS = ["current", "catalog", "studied", "known", "lost", "favorites", "due", "mastered"] as const;
 export type WordView = (typeof WORD_VIEWS)[number];
 export type Page = { limit: number; offset: number };
 

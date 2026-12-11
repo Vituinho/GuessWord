@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Badge, Button, Field, Notice } from "@/components/ui/primitives";
 import type { ChallengeMode, PublicChallenge, StudyQueue } from "@/domain/learning/policy";
 import type { AttemptFeedback } from "@/server/learning/service";
+import { WordPronunciation } from "@/features/synthesized-pronunciation";
 
 const endpoint = "/api/study/challenges";
 
@@ -26,6 +27,13 @@ export function StudyStarter({ queue }: { queue: StudyQueue }) {
   const [seconds, setSeconds] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const answerField = useRef<HTMLInputElement>(null);
+  const resultHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (feedback) resultHeading.current?.focus();
+    else if (challenge) answerField.current?.focus();
+  }, [challenge, feedback]);
 
   useEffect(() => {
     if (!challenge || feedback) return;
@@ -82,13 +90,18 @@ export function StudyStarter({ queue }: { queue: StudyQueue }) {
         event.preventDefault();
         const answer = String(new FormData(event.currentTarget).get("answer") ?? "");
         void run(async () => { setFeedback(await post<AttemptFeedback>(`${endpoint}/${challenge.challengeId}/submit`, { answer })); router.refresh(); });
-      }}><Field id="answer" name="answer" label="Sua resposta" lang="en" autoComplete="off" spellCheck={false} maxLength={120} /><Button disabled={pending}>Enviar resposta</Button></form>
+      }}><Field ref={answerField} id="answer" name="answer" label="Sua resposta" lang="en" autoComplete="off" spellCheck={false} maxLength={120} /><Button disabled={pending}>Enviar resposta</Button></form>
     </>}
     {feedback && <>
       <Notice tone={feedback.correct ? "success" : "error"}>{feedback.correct ? "Resposta correta." : feedback.timedOut ? "Tempo esgotado." : "Resposta incorreta."}</Notice>
-      <h2 lang="en">{feedback.word.word}</h2>
-      {feedback.word.definitionPt && <p>{feedback.word.definitionPt}</p>}
-      <p lang="en">{feedback.word.definition}</p><p lang="en">{feedback.word.example}</p>
+      <div className="gw-word-content">
+        <h2 lang="en" ref={resultHeading} tabIndex={-1}>{feedback.word.word}</h2>
+        <div><WordPronunciation word={feedback.word.word} audioUrl={feedback.word.audioUrl} /></div>
+        <div>{feedback.word.definitionPt && <p>{feedback.word.definitionPt}</p>}
+          <p lang="en">{feedback.word.definition}</p></div>
+        <div><p lang="en">{feedback.word.example}</p>
+          {feedback.word.exampleTranslation && <p>{feedback.word.exampleTranslation}</p>}</div>
+      </div>
       <Button variant="secondary" onClick={() => { setChallenge(null); setFeedback(null); setHint(null); }}>Praticar outra palavra</Button>
     </>}
     {error && <Notice tone="error">{error}</Notice>}
