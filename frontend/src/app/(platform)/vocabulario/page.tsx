@@ -35,8 +35,8 @@ export default async function VocabularyPage({ searchParams }: { searchParams: P
         </div>
         <section className="gw-panel gw-word-content" aria-label="Conteúdo da palavra">
           <div><h2>Pronúncia</h2>
-            {content?.phonetic_us && <p>Inglês americano <span lang="en">{content.phonetic_us}</span></p>}
-            {content?.phonetic_uk && <p>Inglês britânico <span lang="en">{content.phonetic_uk}</span></p>}
+            {content?.phonetic_us && <p>Inglês americano <span lang="en">{[content.phonetic_us, ...(content.phonetic_us_variants ?? [])].join(" · ")}</span></p>}
+            {content?.phonetic_uk && <p>Inglês britânico <span lang="en">{[content.phonetic_uk, ...(content.phonetic_uk_variants ?? [])].join(" · ")}</span></p>}
             <SynthesizedPronunciation word={word.word} />
           </div>
           {word.definitionPt && <div><h2>Significado em português</h2><p>{word.definitionPt}</p></div>}

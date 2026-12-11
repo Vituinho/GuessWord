@@ -20,7 +20,7 @@ const corrections: Record<string, Partial<Pick<CuratedRecord, "definition" | "de
   morning: { definition_pt: "A primeira parte do dia, antes do meio-dia." },
   city: { definition_pt: "Um centro urbano onde muitas pessoas vivem e trabalham." },
   family: { definition_pt: "Um grupo de pessoas ligadas por parentesco." },
-  friend: { definition_pt: "Pessoa que você conhece bem e de quem gosta." },
+  friend: { definition_pt: "Amigo ou amiga; pessoa que você conhece bem e de quem gosta." },
   happy: { definition_pt: "Feliz; contente ou satisfeito." },
   eye: { definition: "The part of your body that you use to see.", definition_pt: "Olho; parte do corpo usada para enxergar.", example: "She has something in her eye." },
   blue: { part_of_speech: "adjective", definition: "Having the color of a clear sky.", definition_pt: "Azul; da cor de um céu limpo." },
@@ -46,7 +46,7 @@ const corrections: Record<string, Partial<Pick<CuratedRecord, "definition" | "de
   context: { definition: "The information or circumstances that help explain something.", definition_pt: "Contexto; informações ou circunstâncias que ajudam a explicar algo." },
   density: { definition: "The amount of something in a given space or area.", definition_pt: "Densidade; quantidade de algo em determinado espaço ou área." },
   digital: { definition: "Using or connected with computers and electronic technology.", definition_pt: "Digital; que usa computadores e tecnologia eletrônica ou está relacionado a eles." },
-  dilemma: { example: "Choosing between two job offers was a pleasant dilemma." },
+  dilemma: { example: "Choosing between two equally good job offers was a dilemma." },
   faculty: { example: "He retained his faculty for reasoning well into old age." },
   conduct: { example: "We need to conduct a thorough survey." },
   current: { example: "What is your current home address?" },
@@ -65,10 +65,11 @@ const corrections: Record<string, Partial<Pick<CuratedRecord, "definition" | "de
   asthma: { example: "Cold weather can trigger an asthma attack." },
   azure: { example: "The warm ocean water was a brilliant azure blue." },
   barren: { definition: "Unable to support much plant life.", definition_pt: "Estéril ou árido; com pouca ou nenhuma vegetação." },
+  compact: { definition: "Small and arranged to take up little space.", definition_pt: "Compacto; pequeno e organizado para ocupar pouco espaço." },
 };
 
 function pronunciation(word: string, us: string, uk: string): LexicalContent {
-  return { phonetic_us: us, phonetic_uk: uk, sources: ["phonetic_us", "phonetic_uk"].map(field => ({
+  return { phonetic_us: us, phonetic_uk: uk, sources: (["phonetic_us", "phonetic_uk"] as const).map(field => ({
     field, source: "Cambridge Dictionary", url: `https://dictionary.cambridge.org/dictionary/english/${word}`, rights: "reference-only", accessed: "2026-12-10",
   })) };
 }
@@ -104,20 +105,71 @@ const lexical: Record<string, LexicalContent> = {
   exacerbate: { synonyms: ["worsen", "aggravate"], antonyms: ["alleviate", "mitigate"], collocations: ["exacerbate a problem", "exacerbate tensions"] },
   tacit: { synonyms: ["implicit", "unspoken"], antonyms: ["explicit"], collocations: ["tacit approval", "tacit agreement"] },
   paucity: { synonyms: ["scarcity"], antonyms: ["abundance"], collocations: ["a paucity of evidence", "a paucity of data"] },
+  breakfast: { collocations: ["have breakfast", "skip breakfast"] },
+  bread: { collocations: ["a loaf of bread", "a slice of bread"] },
+  hungry: { antonyms: ["full"], collocations: ["feel hungry", "go hungry"] },
+  family: { collocations: ["immediate family", "family reunion"] },
+  water: { collocations: ["drinking water", "tap water"] },
+  dilemma: { collocations: ["face a dilemma", "a moral dilemma"] },
+  conserve: { synonyms: ["save"], antonyms: ["waste"], collocations: ["conserve water", "conserve energy"] },
 };
 
-// Cambridge lists these exact noun senses as A1, consistent with the concrete activities taught.
-const lowerToA1 = new Set(["dinner", "pencil"]);
+const regionalIpa = new Map<string, LexicalContent>();
+const ipaPath = new URL("../../lib/vocabulary-ipa.tsv", import.meta.url);
+for (const line of readFileSync(ipaPath, "utf8").trim().split(/\r?\n/)) {
+  const [word, american, british, extra] = line.split("\t");
+  if (!american || !british || extra || regionalIpa.has(word) || lexical[word]?.phonetic_us ||
+    !original.some(row => row.word === word)) throw new Error(`Invalid IPA input: ${word}`);
+  const [us, ...usVariants] = american.split(" ");
+  const [uk, ...ukVariants] = british.split(" ");
+  regionalIpa.set(word, {
+    phonetic_us: us, phonetic_uk: uk,
+    ...(usVariants.length ? { phonetic_us_variants: usVariants } : {}),
+    ...(ukVariants.length ? { phonetic_uk_variants: ukVariants } : {}),
+    sources: [
+      {
+        field: "phonetic_us", source: "ipa-dict en_US", rights: "MIT", region: "General American",
+        verification: usVariants.length ? "variant-reviewed" : "dictionary-match", accessed: "2026-12-11",
+        url: "https://github.com/open-dict-data/ipa-dict/blob/972cd67dd5f96bc5660e28070cde26e3928abcd7/data/en_US.txt",
+      },
+      {
+        field: "phonetic_uk", source: "Britfone 3.0.1", rights: "MIT", region: "Standard Southern British",
+        verification: ukVariants.length ? "variant-reviewed" : "dictionary-match", accessed: "2026-12-11",
+        url: "https://github.com/JoseLlarena/Britfone/blob/1062be14adc96c358f2087ac5449d72130c7a6f4/britfone.main.3.0.1.csv",
+      },
+    ],
+  });
+}
+
+// Store only sense-level decisions with evidence. The Oxford screening is kept in the audit report.
+const cefrEvidence: Record<string, { level: string; sense: string; reason: string; cambridge: string; oxford: string }> = {
+  dinner: { level: "A1", sense: "Refeição principal, tomada à noite", reason: "Rotina diária e convites simples para uma refeição.", cambridge: "/dictionary/english/dinner", oxford: "dinner" },
+  pencil: { level: "A1", sense: "Instrumento para escrever ou desenhar", reason: "Objeto concreto da sala de aula.", cambridge: "/dictionary/english/pencil", oxford: "pencil_1" },
+  apple: { level: "A1", sense: "Maçã, a fruta", reason: "Alimentação, lanches e preferências em interações básicas.", cambridge: "/us/dictionary/learner-english/apple", oxford: "apple" },
+  bread: { level: "A1", sense: "Pão, alimento feito de farinha e água", reason: "Alimento cotidiano e compras em situações básicas.", cambridge: "/dictionary/english/bread", oxford: "bread" },
+  breakfast: { level: "A1", sense: "Primeira refeição do dia", reason: "Rotina diária e horários em situações básicas.", cambridge: "/dictionary/english/breakfast?q=to%2Bbreakfast", oxford: "breakfast_1" },
+  hungry: { level: "A1", sense: "Com fome", reason: "Expressa uma necessidade imediata em interações básicas.", cambridge: "/dictionary/learner-english/hungry", oxford: "hungry" },
+  dessert: { level: "A2", sense: "Prato doce servido ao fim da refeição", reason: "Vocabulário concreto para fazer pedidos no restaurante.", cambridge: "/us/dictionary/english/dessert", oxford: "dessert" },
+};
 
 const candidate: CuratedRecord[] = original.map(row => {
   const translation = translations.get(row.word);
-  const moved = lowerToA1.has(row.word);
-  const content = moved ? { sources: [{
-    field: "level", source: "Cambridge Dictionary", url: `https://dictionary.cambridge.org/dictionary/english/${row.word}`, rights: "reference-only" as const, accessed: "2026-12-10",
-  }] } : lexical[row.word];
-  const review = { cefr: moved ? "corroborated-reclassification" as const : "retained-needs-confirmation" as const };
+  const decision = cefrEvidence[row.word];
+  const recorded = lexical[row.word];
+  const pronunciation = regionalIpa.get(row.word);
+  const sources = [...(recorded?.sources ?? []), ...(pronunciation?.sources ?? [])];
+  if (decision) sources.push(
+    { field: "level", source: "Cambridge Dictionary", url: `https://dictionary.cambridge.org${decision.cambridge}`, rights: "reference-only", accessed: "2026-12-11" },
+    { field: "level", source: "Oxford Learner’s Dictionaries", url: `https://www.oxfordlearnersdictionaries.com/definition/english/${decision.oxford}`, rights: "reference-only", accessed: "2026-12-11" },
+  );
+  const content = recorded || pronunciation || decision ? { ...recorded, ...pronunciation, ...(sources.length ? { sources } : {}) } : undefined;
+  const review = {
+    cefr: !decision ? "retained-needs-confirmation" as const : decision.level === row.level ?
+      "confirmed-retention" as const : "corroborated-reclassification" as const,
+    ...(decision ? { cefrAssessment: { sense: decision.sense, reason: decision.reason, confidence: "high" as const } } : {}),
+  };
   return translation ? {
-    ...row, ...corrections[row.word], level: moved ? "A1" : row.level, example_translation: translation,
+    ...row, ...corrections[row.word], level: decision?.level ?? row.level, example_translation: translation,
     ...(content ? { lexical: content } : {}),
     review: { ...review, status: "reviewed", confidence: "medium" },
   } : { ...row, review: { ...review, status: "pending", confidence: "unverified" } };

@@ -2,14 +2,25 @@ import { normalizeWordKey, prepareVocabularySeed, type LegacyVocabularyRecord } 
 
 const parts = new Set(["noun", "verb", "adjective", "adverb", "determiner", "preposition", "conjunction", "pronoun", "interjection"]);
 const ipa = /^\/[^/\r\n]+\/$/u;
-type Source = { field: string; source: string; url: string; rights: "reference-only"; accessed: string };
+const sourceFields = ["level", "phonetic_us", "phonetic_uk"] as const;
+type Source = {
+  field: typeof sourceFields[number]; source: string; url: string; accessed: string;
+} & ({ rights: "reference-only" } | {
+  rights: "MIT"; region: "General American" | "Standard Southern British";
+  verification: "dictionary-match" | "variant-reviewed";
+});
 export type LexicalContent = {
   phonetic_us?: string; phonetic_uk?: string;
+  phonetic_us_variants?: string[]; phonetic_uk_variants?: string[];
   synonyms?: string[]; antonyms?: string[]; collocations?: string[];
   sources?: Source[];
 };
 export type CuratedRecord = LegacyVocabularyRecord & {
-  review: { status: "reviewed" | "pending"; confidence: "medium" | "unverified"; cefr: "retained-needs-confirmation" | "corroborated-reclassification" };
+  review: {
+    status: "reviewed" | "pending"; confidence: "medium" | "unverified";
+    cefr: "retained-needs-confirmation" | "confirmed-retention" | "corroborated-reclassification";
+    cefrAssessment?: { sense: string; reason: string; confidence: "high" };
+  };
   lexical?: LexicalContent;
 };
 
@@ -27,8 +38,16 @@ export function assertCuratedCatalog(original: LegacyVocabularyRecord[], candida
       throw new Error(`Invalid definition or grammatical class: ${row.word}.`);
     }
     const moved = source.level !== row.level;
-    if (moved ? (row.review.cefr !== "corroborated-reclassification" || !row.lexical?.sources?.some(item =>
-      item.field === "level" && item.rights === "reference-only" && item.url.startsWith("https://"))) : row.review.cefr !== "retained-needs-confirmation") {
+    const confirmed = row.review.cefr === (moved ? "corroborated-reclassification" : "confirmed-retention");
+    const sources = row.lexical?.sources ?? [];
+    const assessment = row.review.cefrAssessment;
+    if (sources.some(item => !sourceFields.includes(item.field) || !item.source.trim() || !item.url.startsWith("https://") ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(item.accessed) || (item.rights !== "MIT" && item.rights !== "reference-only"))) {
+      throw new Error(`Invalid provenance: ${row.word}.`);
+    }
+    if ((confirmed && (!assessment?.sense.trim() || !assessment.reason.trim() || assessment.confidence !== "high" ||
+      !sources.some(item => item.field === "level" && item.rights === "reference-only"))) ||
+      (!confirmed && (moved || row.review.cefr !== "retained-needs-confirmation" || assessment))) {
       throw new Error(`Unapproved CEFR status: ${row.word}.`);
     }
     if (row.review.status === "pending") {
@@ -43,7 +62,15 @@ export function assertCuratedCatalog(original: LegacyVocabularyRecord[], candida
     }
     for (const field of ["phonetic_us", "phonetic_uk"] as const) {
       const value = row.lexical?.[field];
-      if (value && (!ipa.test(value) || !row.lexical?.sources?.some(item => item.field === field && item.rights === "reference-only" && item.url.startsWith("https://")))) {
+      const variants = row.lexical?.[`${field}_variants`];
+      const evidence = sources.filter(item => item.field === field);
+      const region = field === "phonetic_us" ? "General American" : "Standard Southern British";
+      if ((value && (!ipa.test(value) || !evidence.some(item => item.rights === "reference-only" ||
+        (item.region === region && ["dictionary-match", "variant-reviewed"].includes(item.verification))))) ||
+        (variants && (!value || !Array.isArray(variants) || !variants.length ||
+          variants.some(alternative => !ipa.test(alternative) || alternative === value) ||
+          new Set(variants).size !== variants.length ||
+          !evidence.some(item => item.rights === "MIT" && item.region === region && item.verification === "variant-reviewed")))) {
         throw new Error(`Unverified IPA: ${row.word}.`);
       }
     }
