@@ -1,6 +1,6 @@
 # Seed oficial do vocabulário
 
-`src/lib/vocabulary-data-v2.json` fornece os dados publicados. O JSON histórico fornece as identidades e o registro original de procedência, gravado em `words.source_record` nas inserções. O fluxo v2 lê o catálogo pelo PostgreSQL. A rota histórica `/legacy` ainda usa o arquivo original para o jogo local.
+`src/lib/vocabulary-data-v2.json` fornece os dados publicados no GuessWord 2.0. O JSON histórico fornece as identidades e o registro original de procedência, gravado em `words.source_record` nas inserções. O fluxo v2 lê o catálogo pelo PostgreSQL. A rota histórica `/legacy` e o Laravel legado continuam usando o arquivo original em seus fluxos próprios.
 
 ## Preparar e simular
 

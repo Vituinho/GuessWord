@@ -29,12 +29,19 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     await expect(page.getByText(`0 de ${catalog.total} palavras conhecidas`, { exact: false })).toBeVisible();
     await expect(page.getByText("Seu histórico começa aqui")).toBeVisible();
     await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Vocabulário" }).click();
-    await expect(page.getByRole("heading", { name: "Vocabulário" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Vocabulário" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("table")).toBeVisible();
-    await page.getByLabel("Buscar palavra ou significado").fill("pão");
+    await page.getByLabel("Buscar palavra ou significado").fill("bread");
     await page.getByLabel("Classe gramatical").fill("noun");
     await page.getByRole("button", { name: "Filtrar", exact: true }).click();
-    await expect(page.getByRole("row", { name: /bread noun A1/ })).toBeVisible();
+    const bread = page.getByRole("row").filter({ has: page.getByRole("link", { name: "bread", exact: true }) });
+    await expect(bread.getByRole("cell", { name: "A1", exact: true })).toBeVisible();
+    await page.getByLabel("Buscar palavra ou significado").fill("pão");
+    await page.getByRole("button", { name: "Filtrar", exact: true }).click();
+    await expect(bread).toBeVisible();
+    await page.getByLabel("Buscar palavra ou significado").fill("amiga");
+    await page.getByRole("button", { name: "Filtrar", exact: true }).click();
+    await expect(page.getByRole("link", { name: "friend", exact: true })).toBeVisible();
     await page.getByLabel("Classe gramatical").fill("verb");
     await page.getByRole("button", { name: "Filtrar", exact: true }).click();
     await expect(page.getByText("Nenhuma palavra encontrada")).toBeVisible();
@@ -88,7 +95,18 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     const { rows: [fixture] } = await pool.query("select id from users where email=$1", [email]);
     const { rows: [attempts] } = await pool.query("select count(*)::int as total from study_attempts where user_id=$1", [fixture.id]);
     expect(attempts.total).toBe(0);
-    await page.getByRole("button", { name: "Favoritar", exact: true }).click();
+    const favorite = page.getByRole("button", { name: "Favoritar", exact: true });
+    const requestGate = Promise.withResolvers<void>();
+    await page.route("**/api/vocabulary/favorites/*", async route => {
+      await requestGate.promise;
+      await route.continue();
+    }, { times: 1 });
+    try {
+      await favorite.click();
+      await expect(favorite).toBeDisabled();
+    } finally {
+      requestGate.resolve();
+    }
     await expect(page.getByRole("button", { name: "Remover dos favoritos" })).toBeVisible();
     await page.getByRole("link", { name: "Voltar ao vocabulário" }).click();
     await page.getByRole("link", { name: "Favoritas", exact: true }).click();

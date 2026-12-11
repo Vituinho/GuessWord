@@ -21,6 +21,7 @@ it("checks regional variants, corroborated level changes and sense provenance", 
   const changed = structuredClone(rows);
   const bread = changed.find(row => row.word === "bread")!;
   expect(bread.review.cefrAssessment?.sense).toMatch(/Pão/);
+  expect(bread.definition_pt).toMatch(/^Pão/);
   delete bread.review.cefrAssessment;
   expect(() => assertCuratedCatalog(original, changed)).toThrow(/CEFR/);
   const invalid = structuredClone(rows);

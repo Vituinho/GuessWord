@@ -139,7 +139,11 @@ test("persists authenticated study and deduplicates concurrent submissions", asy
         "select w.word from words w join study_sessions s on s.word_id=w.id where s.id=$1 and s.user_id=$2",
         [hinted.challengeId, user.id],
       );
-      await database.query("update study_sessions set started_at=now()-interval '11 seconds' where id=$1 and user_id=$2", [hinted.challengeId, user.id]);
+      // Move the application timestamp so the test does not depend on the Neon clock.
+      const earlierStart = new Date(Date.parse(hinted.startedAt) - 11_000);
+      await database.query("update study_sessions set started_at=$3 where id=$1 and user_id=$2", [
+        hinted.challengeId, user.id, earlierStart.toISOString(),
+      ]);
       const hint = await owner.post(hintUrl);
       expect(hint.status()).toBe(200);
       expect(await hint.json()).toEqual({

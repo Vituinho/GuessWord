@@ -66,6 +66,7 @@ const corrections: Record<string, Partial<Pick<CuratedRecord, "definition" | "de
   azure: { example: "The warm ocean water was a brilliant azure blue." },
   barren: { definition: "Unable to support much plant life.", definition_pt: "Estéril ou árido; com pouca ou nenhuma vegetação." },
   compact: { definition: "Small and arranged to take up little space.", definition_pt: "Compacto; pequeno e organizado para ocupar pouco espaço." },
+  bread: { definition_pt: "Pão; alimento assado feito de farinha e água." },
 };
 
 function pronunciation(word: string, us: string, uk: string): LexicalContent {
