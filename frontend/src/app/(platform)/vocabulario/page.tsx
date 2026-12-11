@@ -3,7 +3,7 @@ import { Badge, Button, EmptyState, Field, Pagination, ProgressBar, SelectField,
 import { WORD_VIEWS, type WordView } from "@/domain/vocabulary/library";
 import { requirePlatformUser } from "@/server/auth/platform-session";
 import { getProgress, getWord, listWords } from "@/server/vocabulary/library";
-import { FavoriteButton } from "@/features/vocabulary-controls";
+import { FavoriteButton, LibraryFilters } from "@/features/vocabulary-controls";
 import { WordPronunciation } from "@/features/synthesized-pronunciation";
 import type { LexicalContent } from "@/domain/vocabulary/curation";
 import { CEFR_LEVELS } from "@/domain/vocabulary/levels";
@@ -65,24 +65,30 @@ export default async function VocabularyPage({ searchParams }: { searchParams: P
   return <><h1>Vocabulário</h1><p>Consulte o catálogo por nível e acompanhe as palavras que você já praticou.</p>
     {current && <div className="gw-feature gw-library-progress"><div className="gw-panel-heading"><Badge>{current.level}</Badge><span>{current.known} de {current.total} palavras conhecidas</span></div>
       <ProgressBar label="Palavras conhecidas no nível" value={current.total ? 100 * current.known / current.total : 0} /></div>}
-    <section className="gw-panel"><form className="gw-filters" action="/vocabulario">
+    <section className="gw-panel gw-library"><form key={filters.toString()} className="gw-filters" action="/vocabulario">
       <input type="hidden" name="view" value={view} />
-      <Field id="word-search" name="search" label="Buscar palavra ou significado" type="search" defaultValue={search} maxLength={100} />
-      <SelectField name="cefr" label="Nível CEFR" defaultValue={view === "current" ? cefr : level ?? ""}>
-        <option value="">{view === "current" ? "Nível atual" : "Todos os níveis"}</option>
-        {view === "current" && <option value="all">Todos os níveis</option>}
-        {CEFR_LEVELS.map(value => <option key={value} value={value}>{value}</option>)}
-      </SelectField>
-      <Field id="speech" name="partOfSpeech" label="Classe gramatical" defaultValue={partOfSpeech} placeholder="ex.: noun" maxLength={80} />
+      <Field id="word-search" name="search" label="Buscar palavra ou significado" type="search" placeholder="Ex.: bread ou pão" defaultValue={search} maxLength={100} />
+      <LibraryFilters active={Boolean(cefr || partOfSpeech)}>
+        <SelectField name="cefr" label="Nível CEFR" defaultValue={view === "current" ? cefr : level ?? ""}>
+          <option value="">{view === "current" ? "Nível atual" : "Todos os níveis"}</option>
+          {view === "current" && <option value="all">Todos os níveis</option>}
+          {CEFR_LEVELS.map(value => <option key={value} value={value}>{value}</option>)}
+        </SelectField>
+        <Field id="speech" name="partOfSpeech" label="Classe gramatical" defaultValue={partOfSpeech} placeholder="ex.: noun" maxLength={80} />
+      </LibraryFilters>
       <Button>Filtrar</Button>
+      {(search || cefr || partOfSpeech) && <Link className="gw-text-link" href={`/vocabulario?view=${view}`}>Limpar filtros</Link>}
     </form>
     <nav className="gw-categories" aria-label="Categorias de vocabulário">
       {Object.entries(labels).map(([value, label]) => <Link key={value} aria-current={value === view ? "page" : undefined} href={`/vocabulario?${new URLSearchParams({ view: value, search, cefr: level ?? "", partOfSpeech })}`}>{label}</Link>)}
     </nav>
-    {result.items.length ? <Table headers={["Palavra", "Classe", "Nível", "Situação"]}>
-      {result.items.map(word => <tr key={word.id}><td lang="en"><Link className="gw-text-link" href={`/vocabulario?${filters}&palavra=${word.id}`}>{word.word}</Link></td><td>{word.partOfSpeech ?? "—"}</td><td>{word.level}</td>
-        <td><Badge>{status(word.progress)}</Badge></td></tr>)}
-    </Table> : <EmptyState title="Nenhuma palavra encontrada">Altere a busca ou selecione outra coleção.</EmptyState>}
+    {result.items.length ? <>
+      <p className="gw-results" role="status">Página {Math.floor(offset / limit) + 1} · {result.items.length} {result.items.length === 1 ? "palavra" : "palavras"} nesta página</p>
+      <Table headers={["Palavra", "Classe", "Nível", "Situação", "Favorito"]}>
+        {result.items.map(word => <tr key={word.id}><td lang="en"><Link className="gw-text-link" href={`/vocabulario?${filters}&palavra=${word.id}`}>{word.word}</Link></td><td>{word.partOfSpeech ?? "—"}</td><td>{word.level}</td>
+          <td><span className="gw-badge" data-state={word.progress.known ? "known" : word.progress.lost ? "lost" : word.progress.attempts ? "learning" : "new"}>{status(word.progress)}</span></td>
+          <td><FavoriteButton id={word.id} favorite={word.progress.isFavorite} compactWord={word.word} /></td></tr>)}
+      </Table></> : <EmptyState title="Nenhuma palavra encontrada">Altere a busca ou selecione outra coleção.</EmptyState>}
     <Pagination previous={offset ? href(Math.max(0, offset - limit)) : undefined} next={result.nextOffset === null ? undefined : href(result.nextOffset)} />
     </section></>;
 }

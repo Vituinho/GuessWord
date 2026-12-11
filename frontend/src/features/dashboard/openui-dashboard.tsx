@@ -7,23 +7,26 @@ import { Icon } from "@/components/layout/platform-icons";
 
 const LevelPanel = defineComponent({
   name: "LevelPanel", description: "The learner's current level and known-word coverage.",
-  props: z.object({ level: z.string(), title: z.string(), known: z.number(), total: z.number(), percent: z.number(), goal: z.string(), active: z.boolean() }),
+  props: z.object({ level: z.string(), title: z.string(), known: z.number(), total: z.number(), percent: z.number(), goal: z.string(), active: z.boolean(), firstVisit: z.boolean() }),
   component: ({ props: p }) => <section className="gw-feature gw-level"><div>
     <div className="gw-feature-top"><Badge>{p.level}</Badge><span>{p.active ? "Nível atual" : "Seu progresso"}</span></div>
     <h2 lang={p.active ? "en" : undefined}>{p.title}</h2>
     <p>{p.known} de {p.total} palavras conhecidas · {p.percent}%</p>
     <ProgressBar label="Palavras conhecidas no nível" value={p.percent} />
     <p>{p.goal}</p>
-    <ButtonLink href={p.active ? "/aprender" : "/progresso"}>{p.active ? "Continuar aprendendo" : "Ver meu progresso"} <Icon name="arrow" size={17} /></ButtonLink>
+    <ButtonLink href={p.active ? "/aprender" : "/progresso"}>{!p.active ? "Ver meu progresso" : p.firstVisit ? "Começar a estudar" : "Continuar aprendendo"} <Icon name="arrow" size={17} /></ButtonLink>
   </div></section>,
 });
 
 const ReviewPanel = defineComponent({
   name: "ReviewPanel", description: "The number of due reviews.",
   props: z.object({ count: z.number() }),
-  component: ({ props }) => <section className="gw-panel gw-review-box">
-    <span className="gw-icon-tile"><Icon name="review" size={24} /></span>
-    <div><h2>Revisões pendentes</h2><p><strong>{props.count}</strong>{props.count === 1 ? "Palavra para revisar" : props.count ? "Palavras para revisar" : "Tudo em dia por enquanto."}</p></div>
+  component: ({ props }) => <section className="gw-panel gw-review-box" data-clear={!props.count}>
+    <span className="gw-icon-tile"><Icon name={props.count ? "review" : "check"} size={24} /></span>
+    <div>
+      <h2>Revisões pendentes</h2>
+      <p>{props.count ? <><strong>{props.count}</strong>{props.count === 1 ? "palavra para revisar" : "palavras para revisar"}</> : "Tudo em dia por enquanto."}</p>
+    </div>
     <ButtonLink secondary href={props.count ? "/aprender?fila=revisao" : "/revisoes"}>{props.count ? "Iniciar revisão" : "Ver revisões"} <Icon name="arrow" size={17} /></ButtonLink>
   </section>,
 });

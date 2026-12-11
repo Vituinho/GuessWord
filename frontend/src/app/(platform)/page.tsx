@@ -24,7 +24,7 @@ export default async function DashboardPage() {
   const next = currentLevel && nextCefrLevel(currentLevel);
   const remaining = target === null ? 0 : Math.max(0, target - known);
   const goal = !currentLevel ? "Você concluiu todos os níveis." : target === null ? "Ainda não há palavras neste nível."
-    : remaining ? `Faltam ${remaining} palavras conhecidas para ${next ? `desbloquear o ${next}` : "concluir o último nível"}.`
+    : remaining ? `${remaining === 1 ? "Falta 1 palavra" : `Faltam ${remaining} palavras`} para ${next ? `desbloquear o ${next}` : "concluir o último nível"}.`
       : "Você atingiu a meta de conhecimento deste nível.";
   const percent = total ? Math.round(known / total * 100) : 0;
   const metrics = [
@@ -33,7 +33,7 @@ export default async function DashboardPage() {
   ];
   const program = [
     "root = LearningOverview(level, reviews, [m0, m1, m2, m3])",
-    `level = LevelPanel(${args(currentLevel ?? "A1–C2", currentLevel ? names[currentLevel] : "Níveis concluídos", known, total, percent, goal, Boolean(currentLevel))})`,
+    `level = LevelPanel(${args(currentLevel ?? "A1–C2", currentLevel ? names[currentLevel] : "Níveis concluídos", known, total, percent, goal, Boolean(currentLevel), totals.attempts === 0)})`,
     `reviews = ReviewPanel(${totals.pendingReviews})`,
     ...metrics.map(([label, value, icon], index) => `m${index} = Metric(${args(label, value, icon)})`),
   ].join("\n");
@@ -42,38 +42,39 @@ export default async function DashboardPage() {
     <div className="gw-dashboard-head"><h1>Olá, {user.name.trim().split(/\s+/)[0]}.</h1><p>{totals.attempts ? "Continue de onde parou ou revise as palavras que já estudou." : "Comece com um desafio para aprender sua primeira palavra."}</p></div>
     <OpenUIDashboard program={program} />
     <div className="gw-dashboard-grid">
-    <section className="gw-panel" aria-labelledby="dashboard-progress">
-      <div className="gw-panel-heading"><h2 id="dashboard-progress">Progresso geral</h2><Link href="/progresso">Ver análise</Link></div>
-      <dl className="gw-list">
-        <div className="gw-row"><dt>Vocabulário conhecido</dt><dd>{totals.known} de {totals.total}</dd></div>
-        <div className="gw-row"><dt>Em aprendizagem</dt><dd>{totals.studied - totals.known}</dd></div>
-        <div className="gw-row"><dt>Exercícios concluídos</dt><dd>{totals.attempts}</dd></div>
-        <div className="gw-row"><dt>Acertos</dt><dd>{totals.correct}</dd></div>
-        <div className="gw-row"><dt>Erros</dt><dd>{totals.attempts - totals.correct}</dd></div>
-      </dl>
-      <details className="gw-chart-data">
-        <summary>Progresso por nível</summary>
-        <Table headers={["Nível", "Conhecidas", "Situação"]}>
-          {byLevel.map(item => <tr key={item.level}>
-            <th scope="row">{item.level}</th><td>{item.known} de {item.total}</td>
-            <td>{item.completed ? "Concluído" : item.level === currentLevel ? "Atual" : "A desbloquear"}</td>
-          </tr>)}
-        </Table>
-      </details>
-    </section>
-    <div>
-    <section className="gw-panel" aria-labelledby="dashboard-lists">
-      <div className="gw-panel-heading"><h2 id="dashboard-lists">Minhas listas</h2><Link href="/listas">Gerenciar listas</Link></div>
-      {lists.items.length ? <ul className="gw-list">{lists.items.map(list => <li className="gw-row" key={list.id}>
-        <Link href={`/listas?id=${list.id}`} className="gw-text-link">{list.name}</Link>
-        <span>{list.progress.known} de {list.progress.words} conhecidas</span>
-      </li>)}</ul> : <EmptyState title="Você ainda não tem listas">Organize palavras por tema para encontrá-las depois.</EmptyState>}
-    </section>
-    <section className="gw-panel"><div className="gw-panel-heading"><h2>Atividade recente</h2><Link href="/progresso">Ver histórico</Link></div>
-      {history.items.length ? <ul className="gw-list">{history.items.map(attempt => <li className="gw-row" key={attempt.id}><Link href={`/vocabulario?palavra=${attempt.word.id}`} className="gw-text-link" lang="en">{attempt.word.word}</Link><Badge>{attempt.correct ? "Acerto" : attempt.timedOut ? "Tempo esgotado" : "Erro"}</Badge><time dateTime={attempt.createdAt.toISOString()}>{day.format(attempt.createdAt)}</time></li>)}</ul>
-        : <EmptyState title="Seu histórico começa aqui">Depois de cada desafio, consulte a palavra e o resultado aqui.</EmptyState>}
-    </section>
-    </div></div>
+      <section className="gw-panel" aria-labelledby="dashboard-progress">
+        <div className="gw-panel-heading"><h2 id="dashboard-progress">Progresso geral</h2><Link href="/progresso">Ver análise</Link></div>
+        <dl className="gw-list">
+          <div className="gw-row"><dt>Vocabulário conhecido</dt><dd>{totals.known} de {totals.total}</dd></div>
+          <div className="gw-row"><dt>Em aprendizagem</dt><dd>{totals.studied - totals.known}</dd></div>
+          <div className="gw-row"><dt>Exercícios concluídos</dt><dd>{totals.attempts}</dd></div>
+          <div className="gw-row"><dt>Acertos</dt><dd>{totals.correct}</dd></div>
+          <div className="gw-row"><dt>Erros</dt><dd>{totals.attempts - totals.correct}</dd></div>
+        </dl>
+        <details className="gw-chart-data">
+          <summary>Progresso por nível</summary>
+          <Table headers={["Nível", "Conhecidas", "Situação"]}>
+            {byLevel.map(item => <tr key={item.level}>
+              <th scope="row">{item.level}</th><td>{item.known} de {item.total}</td>
+              <td>{item.completed ? "Concluído" : item.level === currentLevel ? "Atual" : "A desbloquear"}</td>
+            </tr>)}
+          </Table>
+        </details>
+      </section>
+      <div>
+        <section className="gw-panel" aria-labelledby="dashboard-lists">
+          <div className="gw-panel-heading"><h2 id="dashboard-lists">Minhas listas</h2><Link href="/listas">Gerenciar listas</Link></div>
+          {lists.items.length ? <ul className="gw-list">{lists.items.map(list => <li className="gw-row" key={list.id}>
+            <Link href={`/listas?id=${list.id}`} className="gw-text-link">{list.name}</Link>
+            <span>{list.progress.known} de {list.progress.words} conhecidas</span>
+          </li>)}</ul> : <EmptyState title="Você ainda não tem listas">Organize palavras por tema para encontrá-las depois.</EmptyState>}
+        </section>
+        <section className="gw-panel"><div className="gw-panel-heading"><h2>Atividade recente</h2><Link href="/progresso">Ver histórico</Link></div>
+          {history.items.length ? <ul className="gw-list">{history.items.map(attempt => <li className="gw-row" key={attempt.id}><Link href={`/vocabulario?palavra=${attempt.word.id}`} className="gw-text-link" lang="en">{attempt.word.word}</Link><Badge>{attempt.correct ? "Acerto" : attempt.timedOut ? "Tempo esgotado" : "Erro"}</Badge><time dateTime={attempt.createdAt.toISOString()}>{day.format(attempt.createdAt)}</time></li>)}</ul>
+            : <EmptyState title="Seu histórico começa aqui">Depois de cada desafio, consulte a palavra e o resultado aqui.</EmptyState>}
+        </section>
+      </div>
+    </div>
     <EfSetCard />
   </>;
 }

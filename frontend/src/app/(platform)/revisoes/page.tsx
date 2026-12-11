@@ -17,7 +17,8 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
         {word.progress.nextReviewAt && <p>Vencida em <time dateTime={word.progress.nextReviewAt.toISOString()}>{formatDate.format(word.progress.nextReviewAt)}</time></p>}</div>
         {word.progress.incorrectAttempts > 0 && <span className="gw-review-errors">{word.progress.incorrectAttempts} {word.progress.incorrectAttempts === 1 ? "erro" : "erros"}</span>}
       </li>)}</ul>
-    </> : <EmptyState title="Nenhuma revisão nesta página">As próximas revisões aparecem aqui assim que chegarem à data programada.</EmptyState>}
+    </> : <><EmptyState title={offset ? "Nenhuma revisão nesta página" : "Revisões em dia"}>As próximas revisões aparecem aqui assim que chegarem à data programada.</EmptyState>
+      {!offset && <ButtonLink href="/aprender">Praticar vocabulário</ButtonLink>}</>}
     <Pagination previous={offset ? `/revisoes?offset=${Math.max(0, offset - 20)}` : undefined} next={queue.nextOffset === null ? undefined : `/revisoes?offset=${queue.nextOffset}`} />
     </section></>;
 }

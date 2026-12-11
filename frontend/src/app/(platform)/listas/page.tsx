@@ -39,7 +39,11 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
   const lists = await getLists(user.id, { offset, limit: 20 });
   return <><h1>Listas</h1><p>Organize suas palavras em coleções privadas.</p><section className="gw-panel">
     <div className="gw-panel-heading"><h2>Suas listas</h2><CreateList /></div>
-    {lists.items.length ? <ul className="gw-list">{lists.items.map(list => <li className="gw-row" key={list.id}><Link href={`/listas?id=${list.id}`}><strong>{list.name}</strong></Link><span>{list.progress.words} palavras</span></li>)}</ul>
+    {lists.items.length ? <ul className="gw-list">{lists.items.map(list => <li className="gw-row" key={list.id}><div className="gw-collection">
+        <Link className="gw-text-link" href={`/listas?id=${list.id}`}>{list.name}</Link>
+        <p>{list.progress.known} de {list.progress.words} conhecidas · {list.progress.studied} estudadas</p>
+        <ProgressBar label={`Progresso de ${list.name}`} value={list.progress.words ? 100 * list.progress.known / list.progress.words : 0} />
+      </div></li>)}</ul>
       : <EmptyState title="Nenhuma lista criada">Crie uma lista para organizar as palavras que quer praticar.</EmptyState>}
     <Pagination previous={offset ? `/listas?offset=${Math.max(0, offset - 20)}` : undefined} next={lists.nextOffset === null ? undefined : `/listas?offset=${lists.nextOffset}`} />
     </section></>;

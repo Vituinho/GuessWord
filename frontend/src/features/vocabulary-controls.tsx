@@ -1,9 +1,23 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Field, Notice } from "@/components/ui/primitives";
+import { Icon } from "@/components/layout/platform-icons";
 import { Modal } from "@/components/ui/overlays";
+
+export function LibraryFilters({ active, children }: { active: boolean; children: ReactNode }) {
+  const [expanded, setExpanded] = useState(active);
+  return <>
+    <Button type="button" variant="secondary" className="gw-filter-toggle" aria-expanded={expanded}
+      aria-controls="library-filters" onClick={() => setExpanded(value => !value)}>
+      {expanded ? "Ocultar filtros" : "Mais filtros"} <Icon name="chevron" size={16} />
+    </Button>
+    <div className="gw-library-options" id="library-filters" data-expanded={expanded}>
+      {children}
+    </div>
+  </>;
+}
 
 async function mutate(path: string, method: string, data?: object) {
   const response = await fetch(`/api/vocabulary/${path}`, {
@@ -28,12 +42,14 @@ function useMutation() {
   return { pending, run, error: message && <Notice tone="error">{message}</Notice> };
 }
 
-export function FavoriteButton({ id, favorite }: { id: number; favorite: boolean }) {
+export function FavoriteButton({ id, favorite, compactWord }: { id: number; favorite: boolean; compactWord?: string }) {
   const { pending, error, run } = useMutation();
   const [selected, setSelected] = useState(favorite);
-  return <div><Button variant="secondary" aria-pressed={selected} disabled={pending}
+  const label = selected ? "Remover dos favoritos" : "Favoritar";
+  return <div><Button variant="secondary" aria-label={compactWord ? `Favorito de ${compactWord}` : undefined}
+    className={compactWord ? "gw-quick-star" : "gw-star"} aria-pressed={selected} disabled={pending}
     onClick={() => void run(() => mutate(`favorites/${id}`, selected ? "DELETE" : "PUT"), () => setSelected(!selected))}>
-    {selected ? "Remover dos favoritos" : "Favoritar"}
+    <Icon name="star" size={18} />{!compactWord && label}
   </Button>{error}</div>;
 }
 
