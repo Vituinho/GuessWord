@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Icon, type PlatformIcon } from "./platform-icons";
 
 const links: { href: string; text: string; icon: PlatformIcon }[] = [
@@ -18,6 +18,20 @@ const links: { href: string; text: string; icon: PlatformIcon }[] = [
 export function PlatformNav({ mobile = false }: { mobile?: boolean }) {
   const path = usePathname();
   const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!mobile) return;
+    function dismiss(event: Event) {
+      if (menu.current?.open && event.target instanceof Node && !menu.current.contains(event.target)) {
+        menu.current.open = false;
+      }
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [mobile]);
   const nav = <nav aria-label={mobile ? "Navegação móvel" : "Navegação principal"} className="gw-nav">
     {links.map(({ href, text, icon }) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} onClick={() => { if (menu.current) menu.current.open = false; }}><Icon name={icon} />{text}</Link>)}
   </nav>;

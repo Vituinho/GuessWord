@@ -3,8 +3,24 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Button, Field, Notice } from "@/components/ui/primitives";
+import { Icon } from "@/components/layout/platform-icons";
+import { Button, Notice } from "@/components/ui/primitives";
 import { authClient } from "@/lib/auth-client";
+
+function AccountField({ id, label, type, ...props }: React.ComponentProps<"input"> & { id: string; label: string }) {
+  const [visible, setVisible] = useState(false);
+  const secret = type === "password";
+  return <div className="gw-field">
+    <label htmlFor={id}>{label}</label>
+    <div className="gw-account-input">
+      <Icon name={secret ? "lock" : type === "email" ? "mail" : "person"} size={19} />
+      <input className="gw-input" id={id} type={visible ? "text" : type} {...props} />
+      {secret && <button type="button" aria-controls={id}
+        aria-label={(visible ? "Ocultar " : "Mostrar ") + (id === "confirmation" ? "confirmação de senha" : "senha")}
+        onClick={() => setVisible(!visible)}><Icon name={visible ? "hidden" : "eye"} /></button>}
+    </div>
+  </div>;
+}
 
 export function AccountForm({ create = false }: { create?: boolean }) {
   const router = useRouter();
@@ -43,12 +59,12 @@ export function AccountForm({ create = false }: { create?: boolean }) {
     <h1>{create ? "Crie sua conta" : "Bem-vindo de volta"}</h1>
     <p>{create ? "Comece a estudar vocabulário em inglês." : "Entre para continuar seus estudos."}</p>
     <form onSubmit={submit} className="gw-form" aria-busy={pending}>
-      {create && <Field id="name" name="name" label="Nome" autoComplete="name" required maxLength={80} />}
-      <Field id="email" name="email" label="E-mail" type="email" autoComplete="email" required />
-      <Field id="password" name="password" label="Senha" type="password" autoComplete={create ? "new-password" : "current-password"} required minLength={create ? 8 : undefined} maxLength={120} aria-describedby={create ? "password-rules" : undefined} />
-      {create && <><p className="gw-field-help" id="password-rules">Use pelo menos 8 caracteres.</p><Field id="confirmation" name="confirmation" label="Confirme a senha" type="password" autoComplete="new-password" required maxLength={120} /></>}
+      {create && <AccountField id="name" name="name" label="Nome" autoComplete="name" required maxLength={80} />}
+      <AccountField id="email" name="email" label="E-mail" type="email" placeholder="voce@exemplo.com" autoComplete="email" required />
+      <AccountField id="password" name="password" placeholder={create ? "Crie uma senha" : "Digite sua senha"} label="Senha" type="password" autoComplete={create ? "new-password" : "current-password"} required minLength={create ? 8 : undefined} maxLength={120} aria-describedby={create ? "password-rules" : undefined} />
+      {create && <><p className="gw-field-help" id="password-rules">Use pelo menos 8 caracteres.</p><AccountField id="confirmation" name="confirmation" label="Confirme a senha" type="password" autoComplete="new-password" required maxLength={120} /></>}
       {error && <Notice tone="error">{error}</Notice>}
-      <Button disabled={pending}>{pending ? "Aguarde…" : create ? "Criar conta" : "Entrar"}</Button>
+      <Button disabled={pending}>{pending ? "Aguarde…" : create ? "Criar conta" : "Entrar"}{!pending && <Icon name="arrow" size={18} />}</Button>
     </form>
     <p className="gw-auth-switch">{create ? "Já tem conta?" : "Primeira vez aqui?"} <Link href={create ? "/login" : "/cadastro"}>{create ? "Entrar" : "Crie sua conta"}</Link></p>
   </>;
