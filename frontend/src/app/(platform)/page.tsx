@@ -28,19 +28,20 @@ export default async function DashboardPage() {
       : "Você atingiu a meta de conhecimento deste nível.";
   const percent = total ? Math.round(known / total * 100) : 0;
   const metrics = [
-    ["Estudadas", String(totals.studied)], ["Conhecidas", String(totals.known)],
-    ["Perdidas", String(totals.lost)], ["Taxa de acerto", totals.accuracy === null ? "—" : `${Math.round(totals.accuracy * 100)}%`],
+    ["Estudadas", String(totals.studied), "book"], ["Conhecidas", String(totals.known), "check"],
+    ["Perdidas", String(totals.lost), "review"], ["Taxa de acerto", totals.accuracy === null ? "—" : `${Math.round(totals.accuracy * 100)}%`, "target"],
   ];
   const program = [
     "root = LearningOverview(level, reviews, [m0, m1, m2, m3])",
     `level = LevelPanel(${args(currentLevel ?? "A1–C2", currentLevel ? names[currentLevel] : "Níveis concluídos", known, total, percent, goal, Boolean(currentLevel))})`,
     `reviews = ReviewPanel(${totals.pendingReviews})`,
-    ...metrics.map(([label, value], index) => `m${index} = Metric(${args(label, value)})`),
+    ...metrics.map(([label, value, icon], index) => `m${index} = Metric(${args(label, value, icon)})`),
   ].join("\n");
 
   return <>
-    <div className="gw-dashboard-head"><h1>Olá, {user.name.trim().split(/\s+/)[0]}.</h1><p>Veja onde você está e continue praticando seu vocabulário.</p></div>
+    <div className="gw-dashboard-head"><h1>Olá, {user.name.trim().split(/\s+/)[0]}.</h1><p>{totals.attempts ? "Continue de onde parou ou revise as palavras que já estudou." : "Comece com um desafio para aprender sua primeira palavra."}</p></div>
     <OpenUIDashboard program={program} />
+    <div className="gw-dashboard-grid">
     <section className="gw-panel" aria-labelledby="dashboard-progress">
       <div className="gw-panel-heading"><h2 id="dashboard-progress">Progresso geral</h2><Link href="/progresso">Ver análise</Link></div>
       <dl className="gw-list">
@@ -60,17 +61,19 @@ export default async function DashboardPage() {
         </Table>
       </details>
     </section>
+    <div>
     <section className="gw-panel" aria-labelledby="dashboard-lists">
       <div className="gw-panel-heading"><h2 id="dashboard-lists">Minhas listas</h2><Link href="/listas">Gerenciar listas</Link></div>
       {lists.items.length ? <ul className="gw-list">{lists.items.map(list => <li className="gw-row" key={list.id}>
         <Link href={`/listas?id=${list.id}`} className="gw-text-link">{list.name}</Link>
         <span>{list.progress.known} de {list.progress.words} conhecidas</span>
-      </li>)}</ul> : <EmptyState title="Você ainda não tem listas">Salve palavras em coleções para acompanhar o que aprendeu.</EmptyState>}
+      </li>)}</ul> : <EmptyState title="Você ainda não tem listas">Organize palavras por tema para encontrá-las depois.</EmptyState>}
     </section>
     <section className="gw-panel"><div className="gw-panel-heading"><h2>Atividade recente</h2><Link href="/progresso">Ver histórico</Link></div>
-      {history.items.length ? <ul className="gw-list">{history.items.map(attempt => <li className="gw-row" key={attempt.id}><strong lang="en">{attempt.word.word}</strong><Badge>{attempt.correct ? "Acerto" : attempt.timedOut ? "Tempo esgotado" : "Erro"}</Badge><time dateTime={attempt.createdAt.toISOString()}>{day.format(attempt.createdAt)}</time></li>)}</ul>
-        : <EmptyState title="Seu histórico começa aqui">As palavras que você praticar vão aparecer nesta área.</EmptyState>}
+      {history.items.length ? <ul className="gw-list">{history.items.map(attempt => <li className="gw-row" key={attempt.id}><Link href={`/vocabulario?palavra=${attempt.word.id}`} className="gw-text-link" lang="en">{attempt.word.word}</Link><Badge>{attempt.correct ? "Acerto" : attempt.timedOut ? "Tempo esgotado" : "Erro"}</Badge><time dateTime={attempt.createdAt.toISOString()}>{day.format(attempt.createdAt)}</time></li>)}</ul>
+        : <EmptyState title="Seu histórico começa aqui">Depois de cada desafio, consulte a palavra e o resultado aqui.</EmptyState>}
     </section>
+    </div></div>
     <EfSetCard />
   </>;
 }

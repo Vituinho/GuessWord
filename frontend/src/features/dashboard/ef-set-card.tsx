@@ -22,8 +22,10 @@ export function EfSetCard() {
         <a className="gw-text-link" href={href}>Conhecer o teste de {minutes} minutos</a>
       </li>)}
     </ul>
+    <details className="gw-chart-data"><summary>Sobre os certificados</summary>
     <p>Os dois testes oferecem certificado oficial personalizado, com link e PDF para compartilhar no currículo ou no LinkedIn.</p>
     <p>O Quick Check de 15 minutos fornece uma estimativa de nível, sem certificado. A aceitação do certificado varia conforme a instituição, o empregador e os requisitos oficiais.</p>
     <p>O GuessWord fornece esta informação como recurso educacional independente. O teste e o certificado são oferecidos pelo EF SET.</p>
+    </details>
   </section>;
 }
