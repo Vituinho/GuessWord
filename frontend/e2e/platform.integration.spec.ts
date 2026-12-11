@@ -28,9 +28,21 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     const { rows: [catalog] } = await pool.query("select count(*)::int as total from words where level='A1'");
     await expect(page.getByText(`0 de ${catalog.total} palavras conhecidas`, { exact: false })).toBeVisible();
     await expect(page.getByText("Seu histórico começa aqui")).toBeVisible();
+    const certificate = page.getByRole("region", { name: "Certifique sua proficiência em inglês" });
+    await expect(certificate.getByRole("link", { name: "Conhecer o teste de 50 minutos" })).toHaveAttribute("href", "https://www.efset.org/pt/ef-set-50/");
+    await expect(certificate.getByRole("link", { name: "Conhecer o teste de 90 minutos" })).toHaveAttribute("href", "https://www.efset.org/pt/4-skill/");
+    for (const width of [768, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+    await page.setViewportSize({ width: 1260, height: 840 });
     await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Vocabulário" }).click();
     await expect(page.getByRole("heading", { name: "Vocabulário" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("table")).toBeVisible();
+    await page.getByLabel("Nível CEFR").selectOption("C2");
+    await page.getByRole("button", { name: "Filtrar", exact: true }).click();
+    await expect(page.getByRole("table").getByRole("cell", { name: "C2", exact: true })).toHaveCount(20);
+    await page.getByLabel("Nível CEFR").selectOption("");
     await page.getByLabel("Buscar palavra ou significado").fill("bread");
     await page.getByLabel("Classe gramatical").fill("noun");
     await page.getByRole("button", { name: "Filtrar", exact: true }).click();
@@ -137,17 +149,21 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     await page.getByRole("button", { name: "Digitação sem dicas" }).click();
     await expect(page.getByRole("heading", { name: "Digite a palavra" })).toBeVisible();
     const { rows: [challenge] } = await pool.query(
-      "select w.id, w.word, w.definition, w.definition_pt, w.example from study_sessions s join words w on w.id=s.word_id where s.user_id=$1 order by s.created_at desc limit 1",
+      "select w.id, w.word, w.definition, w.definition_pt, w.example, w.example_translation from study_sessions s join words w on w.id=s.word_id where s.user_id=$1 order by s.created_at desc limit 1",
       [fixture.id],
     );
     const study = page.getByRole("main");
-    for (const value of [challenge.word, challenge.definition, challenge.definition_pt, challenge.example]) {
+    for (const value of [challenge.word, challenge.definition, challenge.definition_pt, challenge.example, challenge.example_translation]) {
       if (value) await expect(study.getByText(value, { exact: true })).toHaveCount(0);
     }
+    await expect(study.getByRole("button", { name: "Ouvir voz sintetizada" })).toHaveCount(0);
+    await expect(page.getByLabel("Sua resposta")).toBeFocused();
     await page.getByLabel("Sua resposta").fill(challenge.word);
     await page.getByRole("button", { name: "Enviar resposta" }).click();
     await expect(study.getByRole("heading", { name: challenge.word, exact: true })).toBeVisible();
     await expect(study.getByText(challenge.example, { exact: true })).toBeVisible();
+    await expect(study.getByText(challenge.example_translation, { exact: true })).toBeVisible();
+    await expect(study.getByRole("button", { name: "Ouvir voz sintetizada" })).toBeVisible();
     await pool.query("update user_word_progress set next_review_at=now()-interval '1 minute' where user_id=$1 and word_id=$2", [fixture.id, challenge.id]);
     await nav.getByRole("link", { name: "Revisões", exact: true }).click();
     await expect(page.getByText("Vencida em", { exact: false })).toBeVisible();
@@ -164,6 +180,17 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     await page.getByLabel("Sua resposta").fill(challenge.word);
     await page.getByRole("button", { name: "Enviar resposta" }).click();
     await expect(study.getByRole("heading", { name: challenge.word, exact: true })).toBeVisible();
+    await nav.getByRole("link", { name: "Configurações" }).click();
+    await page.getByRole("button", { name: "Sair da conta" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await page.getByLabel("E-mail").fill(email);
+    await page.getByLabel("Senha", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    const progress = page.getByRole("region", { name: "Progresso geral" });
+    const completed = progress.getByText("Exercícios concluídos").locator("..");
+    await expect(completed.getByText("2", { exact: true })).toBeVisible({ timeout: 30_000 });
+    await page.reload();
+    await expect(completed.getByText("2", { exact: true })).toBeVisible();
   } finally {
     try { if (confirmed) await pool.query("delete from users where email=$1", [email]); }
     finally { await pool.end(); }

@@ -69,6 +69,16 @@ test("private analytics match recorded history across periods and filters", asyn
     }
     expect(publication.after.rowFingerprint).toBe(publication.before.rowFingerprint);
 
+    await page.goto("/");
+    const dashboard = page.getByRole("region", { name: "Progresso geral" });
+    await expect(dashboard.getByText("22", { exact: true })).toBeVisible();
+    await expect(dashboard.getByText("1 de 600", { exact: true })).toBeVisible();
+    await dashboard.getByText("Progresso por nível", { exact: true }).click();
+    await expect(dashboard.getByRole("row", { name: /^A1 1 de/ })).toContainText("Atual");
+    await expect(page.getByRole("region", { name: "Minhas listas" }).getByRole("link", { name: "Private catalog fixture" })).toBeVisible();
+    await second.goto("/");
+    await expect(second.getByRole("region", { name: "Minhas listas" }).getByRole("link", { name: "Private catalog fixture" })).toHaveCount(0);
+
     const response = await page.goto("/progresso?period=7");
     expect(response?.headers()["cache-control"]).toMatch(/private|no-store/);
     await expect(page.getByRole("heading", { name: "Meu progresso" })).toBeVisible();
