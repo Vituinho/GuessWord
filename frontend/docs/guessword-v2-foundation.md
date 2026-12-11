@@ -9,17 +9,18 @@ This document covers the new full-stack foundation in `frontend/`. The Laravel b
 - Neon PostgreSQL with Drizzle ORM and Better Auth.
 - Vitest for domain tests and Playwright for a browser smoke test.
 
-Use Node.js 24.x locally (`nvm use` where nvm is installed). Copy `v2.env.example` to `.env.local`, fill in the Neon pooled connection string and a unique Better Auth secret, then run:
+Use Node.js 24.x locally (`nvm use` where nvm is installed). Copy `v2.env.example` to `.env.local`, fill in the Neon pooled and direct connection strings and a unique Better Auth secret, then run:
 
 ```powershell
 npm ci
 npm run db:generate
 npm run db:migrate
+npm run db:seed -- --dry-run
 npm run db:seed
 npm run dev
 ```
 
-`db:migrate` and `db:seed` write to the database named by `DATABASE_URL`. Inspect the target before running them. The generated migration does not copy legacy learning history; it only creates the new schema. The vocabulary import reads `src/lib/vocabulary-data.json`.
+`db:migrate` uses `DATABASE_URL_UNPOOLED` and creates the schema. Legacy learning history is outside that migration. The vocabulary seed uses `DATABASE_URL`, verifies the designated Neon development branch ID, and publishes `src/lib/vocabulary-data-v2.json`. [Vocabulary seed guide](vocabulary-seed.md).
 
 ## Database driver and transactions
 

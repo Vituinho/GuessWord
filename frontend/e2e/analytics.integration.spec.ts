@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { Pool } from "@neondatabase/serverless";
 import { expect, test } from "@playwright/test";
 import { getKnownWordsRequired } from "../src/domain/vocabulary/levels";
@@ -52,6 +54,21 @@ test("private analytics match recorded history across periods and filters", asyn
         case when word_id=$2 then 20 else 0 end,max(created_at),case when word_id=$2 then now()+interval '1 day' else now()-interval '1 day' end
       from study_attempts where user_id=$1 group by word_id
     `, [owner.id, first.id]);
+    await pool.query("update user_word_progress set is_favorite=true where user_id=$1 and word_id=$2", [owner.id, first.id]);
+    await pool.query("insert into user_level_progress(user_id,level,unlocked_at) values ($1,'A1',now()) on conflict do nothing", [owner.id]);
+    await pool.query(`
+      with list as (insert into vocabulary_lists(user_id,name) values ($1,'Private catalog fixture') returning id)
+      insert into vocabulary_list_items(list_id,word_id) select id,$2 from list
+    `, [owner.id, first.id]);
+    const { stdout } = await promisify(execFile)(process.execPath, ["--import", "tsx", "src/server/db/seed.ts"], { timeout: 45_000 });
+    const publication = JSON.parse(stdout);
+    expect(publication).toMatchObject({ inserted: 0, updated: 0, unchanged: 600, integrityPreserved: true });
+    expect(publication.before.favorites).toBeGreaterThan(0);
+    for (const table of ["study_sessions", "study_attempts", "user_word_progress", "user_level_progress", "vocabulary_lists", "vocabulary_list_items"]) {
+      expect(publication.before.tables[table][0], table).toBeGreaterThan(0);
+    }
+    expect(publication.after.rowFingerprint).toBe(publication.before.rowFingerprint);
+
     const response = await page.goto("/progresso?period=7");
     expect(response?.headers()["cache-control"]).toMatch(/private|no-store/);
     await expect(page.getByRole("heading", { name: "Meu progresso" })).toBeVisible();

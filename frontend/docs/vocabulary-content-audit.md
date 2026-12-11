@@ -1,37 +1,40 @@
 # Auditoria do vocabulário
 
-Os seis lotes passaram por revisão editorial dos exemplos e do sentido, com tradução autoral de 600 exemplos. A revisão é de confiança média e não equivale a uma validação independente de cada definição, transcrição ou nível por um falante nativo ou especialista externo.
+## Catálogo oficial
 
-O arquivo original `src/lib/vocabulary-data.json` é preservado. SHA-256 antes da atualização: `b6faaea27c6c76b2f11f08796de5fcb647090c83407379b43977d1b8398f3116`. O candidato reproduzível está em `src/lib/vocabulary-data-v2.json`. Não foram encontradas chaves lexicais normalizadas duplicadas.
+A versão pública do catálogo tem 600 chaves lexicais únicas e 600 traduções autorais de exemplos. As 600 entradas receberam uma revisão editorial de confiança média na Fase 6. Na Fase 6.1, todas passaram pela triagem CEFR por lema e classe gramatical descrita abaixo. A segunda validação independente de definição, tradução, exemplo e classe ocorreu em um lote de decisões por sentido. A confiança editorial global permanece média.
 
-| Nível | Revisão editorial | Observações |
-|---|---:|---|
-| A1 | 100 | Corrigidos usos de cores como adjetivos, traduções de definição pouco naturais e o exemplo de `eye`. Predominam substantivos concretos. |
-| A2 | 100 | `glass` ensina o sentido de recipiente. `sleep`, `early` e `enough` refletem a classe no exemplo. |
-| B1 | 100 | Exemplos de `choice`, `future` e `growth` ajustados, assim como a definição de `desert`. Há vocabulário concreto que ainda merece verificação de nível. |
-| B2 | 100 | Sentidos de `acquire`, `density` e `digital` alinhados ao exemplo. Corrigido o artigo em `dilemma`. |
-| C1 | 100 | Alinhados `approval`, `cavity`, `concede` e `concrete`. Colocações úteis para leitura acadêmica receberam prioridade. |
-| C2 | 100 | Ajustados `alias`, `artisan` e `barren`. A confirmação de nível e registro é especialmente relevante aqui, dado o contraste entre termos cotidianos, técnicos e literários. |
+O JSON histórico `src/lib/vocabulary-data.json` mantém o SHA-256 `b6faaea27c6c76b2f11f08796de5fcb647090c83407379b43977d1b8398f3116`. Em relação a ele, 56 entradas têm mudanças além da tradução dos exemplos e dos metadados. Na Fase 6.1, foram corrigidos o equivalente português de *friend*, a definição adjetiva de *compact* no contexto de um carro e o exemplo bilíngue de *dilemma*, com duas propostas igualmente boas. Os textos são autorais e os verbetes externos serviram como referência de sentido. Uma verificação mecânica encontrou o lema ou uma flexão regular nos 600 exemplos em inglês. A naturalidade e a equivalência em português ainda precisam de uma segunda revisão humana integral. [Cambridge Friend](https://dictionary.cambridge.org/us/dictionary/learner-english/friend) · [Cambridge Compact](https://dictionary.cambridge.org/dictionary/english/compact) · [Cambridge Dilemma](https://dictionary.cambridge.org/dictionary/english/dilemma).
 
-Foram corrigidos 51 registros além da tradução nova, incluindo as duas movimentações CEFR. As alterações editoriais estão no gerador e podem ser comparadas ao JSON original. A1 tem 86 substantivos e apenas 5 verbos no candidato. Há oportunidade de melhorar a cobertura de verbos essenciais, palavras funcionais e linguagem social. Nenhuma entrada foi adicionada para preencher essas lacunas.
+## Níveis CEFR
 
-`dinner` (refeição principal à noite) e `pencil` (instrumento de escrever ou desenhar) passaram de B1 para A1. O Cambridge Dictionary marca esses sentidos nominais como A1. Os IDs e palavras foram mantidos. A distribuição passa a A1 102, A2 100, B1 98, B2 100, C1 100 e C2 100. A meta existente de 80%, arredondada para cima, resulta em 82 conhecidas em A1 e 79 em B1. Desbloqueios permanecem intactos, e o histórico mostra o nível armazenado na sessão original. Os outros 598 níveis continuam marcados como pendentes de confirmação individual por fonte. A classificação é pedagógica e não uma atribuição oficial do Conselho da Europa.
+O Conselho da Europa descreve a proficiência em situações de comunicação. A escolha de nível deste catálogo também considera uso pedagógico, frequência aproximada pela presença no vocabulário básico de referência e o contexto da frase. A presença de um item em uma lista não estabelece a dificuldade de cada sentido. [Descritores de vocabulário do Conselho da Europa](https://rm.coe.int/cefr-companion-volume-with-new-descriptors-2020/16809ea0d4#page=131).
 
-| Campo | Cobertura no candidato |
-|---|---:|
-| Tradução de exemplo | 600/600 |
-| IPA dos EUA e Reino Unido | 8/600 |
-| Gravação nativa | 0/600 |
-| Sinônimos | 15/600 |
-| Antônimos | 16/600 |
-| Colocações | 31/600 |
+A triagem cruzou as 600 entradas da Fase 6 com Oxford 3000/5000 por lema e classe gramatical. Houve 243 coincidências de nível, 209 diferenças e 148 sem correspondência na classe, incluindo 87 em C2. Esse repertório abrange até C1. Os números são da triagem, anteriores às mudanças desta fase. Não foram copiadas listas, definições ou gravações de Oxford para o catálogo. [Oxford 3000 e 5000](https://www.oxfordlearnersdictionaries.com/wordlists/oxford3000-5000).
 
-## Publicação e integridade
+| Palavra | Sentido ensinado | Antes desta fase | Publicado | Justificativa e fontes |
+|---|---|---|---|---|
+| bread | Pão como alimento de farinha e água | A2 | A1 | Alimentação concreta e compras do cotidiano. Confiança alta. [Cambridge](https://dictionary.cambridge.org/dictionary/english/bread) · [Oxford](https://www.oxfordlearnersdictionaries.com/definition/english/bread) |
+| breakfast | Primeira refeição do dia | A2 | A1 | Horário e rotina diária. Confiança alta. [Cambridge](https://dictionary.cambridge.org/dictionary/english/breakfast?q=to%2Bbreakfast) · [Oxford](https://www.oxfordlearnersdictionaries.com/definition/english/breakfast_1) |
+| hungry | Com fome | B1 | A1 | Expressão direta de necessidade, com uso cotidiano. Confiança alta. [Cambridge](https://dictionary.cambridge.org/dictionary/learner-english/hungry) · [Oxford](https://www.oxfordlearnersdictionaries.com/definition/english/hungry) |
+| dessert | Doce servido após a refeição | B2 | A2 | Vocabulário de pedidos e serviços em restaurante. Confiança alta. [Cambridge](https://dictionary.cambridge.org/us/dictionary/english/dessert) · [Oxford](https://www.oxfordlearnersdictionaries.com/definition/english/dessert) |
 
-O seed base continua apontando para o original enquanto o candidato aguarda confirmação lexical mais ampla. O comando optativo `npm run db:seed:curated` libera campos revisados no Neon de desenvolvimento, depois de validar o ID da branch e o banco dentro da transação. A sincronização compara contagem, IDs, chaves e fonte original antes e depois, verifica a nova distribuição e compara os registros de progresso, desbloqueios, tentativas, sessões e listas. Favoritos fazem parte do progresso protegido. A segunda execução ignora linhas idênticas, incluindo seu timestamp.
+Os sentidos nominais de *dinner* e *pencil* mantiveram a mudança B1 → A1 da Fase 6. O sentido de fruta de *apple* foi confirmado em A1. O catálogo registra sentido, justificativa, confiança e as duas referências junto às sete decisões. Os 593 níveis restantes mantêm o estado `retained-needs-confirmation`. *Airport* (local de embarque e pouso) e *cousin* (filho de tia ou tio) exemplificam a divergência entre Oxford A1 e Cambridge A2. *Absolute* merece nova conferência por sentido, pois o adjetivo tem indicação B2 em Oxford e a entrada ensina o contexto de poder irrestrito. [Cambridge Airport](https://dictionary.cambridge.org/us/dictionary/learner-english/airport) · [Cambridge Cousin](https://dictionary.cambridge.org/us/dictionary/learner-english/cousin) · [Oxford Absolute](https://www.oxfordlearnersdictionaries.com/definition/english/absolute_1).
 
-Não houve necessidade de migration. Traduções já têm coluna própria. O namespace `words.metadata.curation` guarda as listas lexicais e a proveniência sem mudar o schema e sem substituir os outros metadados. Os detalhes consultam os dados existentes do banco. A voz do navegador é identificada como sintetizada.
+## Distribuição e enriquecimento
 
-No Neon de desenvolvimento, o lote piloto atualizou 200 registros. A publicação final alterou 401 linhas, incluindo uma das linhas do piloto que recebeu IPA depois. A repetição alterou 0. O catálogo continuou com 600 registros, agora todos com tradução, e as verificações de integridade passaram nas duas sincronizações.
+| Nível | Palavras | IPA americano e britânico | Conhecidas para avançar |
+|---|---:|---:|---:|
+| A1 | 105 | 98 | 84 |
+| A2 | 99 | 86 | 80 |
+| B1 | 97 | 73 | 78 |
+| B2 | 99 | 69 | 80 |
+| C1 | 100 | 55 | 80 |
+| C2 | 100 | 33 | Último nível |
+| Total | 600 | 414 | |
 
-Para reproduzir o candidato, execute `npm run catalog:build`. Use `npm run catalog:build -- --check` para verificar a versão gerada. [Fontes de vocabulário](vocabulary-data-sources.md).
+Há 16 entradas com sinônimos, 18 com antônimos, 38 com colocações e uma com alternativas de IPA nos dois sotaques (*family*). Os 186 itens restantes mantêm IPA ausente. O seletor de exercícios, a regra dinâmica de 80%, os desbloqueios já registrados e o nível armazenado no histórico não sofreram alterações de lógica. [Fontes e direitos](vocabulary-data-sources.md).
+
+## Publicação no Neon de desenvolvimento
+
+O dry-run retornou 0 inserções, 409 atualizações e 191 entradas sem alterações. A publicação confirmou esse plano. A segunda execução processou 600 entradas idênticas, com 0 inserções e 0 atualizações. O SHA-256 ordenado do conjunto ID/chave foi `2803b27b8aa127fdb60ebd991ace4c44315e0e4328d6272c5dfc04914a6a7931` antes e depois. Na repetição, a impressão de todas as linhas de vocabulário, incluindo timestamps, foi `afb51a8d001350894615fed546ecedc1` antes e depois. As tabelas protegidas já estavam vazias no inventário da publicação. O teste Playwright usa dados temporários de aprendizagem para exercitar a verificação com registros presentes. [Procedimento do seed](vocabulary-seed.md).

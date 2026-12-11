@@ -1,28 +1,75 @@
-import legacyVocabulary from "@/lib/vocabulary-data.json";
-import type { LegacyVocabularyRecord } from "@/domain/vocabulary/seed";
-import { prepareVocabularySeed } from "@/domain/vocabulary/seed";
-import { db } from "@/server/db/client";
-import { words } from "@/server/db/schema";
+import { isDeepStrictEqual } from "node:util";
+import original from "@/lib/vocabulary-data.json";
+import curated from "@/lib/vocabulary-data-v2.json";
+import { assertCuratedCatalog, type CuratedRecord } from "@/domain/vocabulary/curation";
+import { normalizeWordKey } from "@/domain/vocabulary/seed";
 
-const legacyRecords = legacyVocabulary as LegacyVocabularyRecord[];
+const sourceRecords = new Map(original.map(row => [normalizeWordKey(row.word), row]));
+export const officialCatalog = curated as CuratedRecord[];
 
-export async function seedVocabulary(): Promise<number> {
-  const prepared = prepareVocabularySeed(legacyRecords);
-  let inserted = 0;
-
-  await db.transaction(async (tx) => {
-    for (let offset = 0; offset < prepared.length; offset += 100) {
-      const batch = prepared.slice(offset, offset + 100);
-      const rows = await tx
-        .insert(words)
-        .values(batch)
-        .onConflictDoNothing({ target: words.wordKey })
-        .returning({ id: words.id });
-      inserted += rows.length;
-    }
+export function prepareOfficialCatalog() {
+  assertCuratedCatalog(original, officialCatalog);
+  if (officialCatalog.length !== 600 || officialCatalog.some(row => row.review.status !== "reviewed")) {
+    throw new Error("The official catalog must contain 600 reviewed words.");
+  }
+  return officialCatalog.map(row => {
+    const word_key = normalizeWordKey(row.word);
+    return {
+      word_key,
+      word: row.word,
+      level: row.level,
+      definition: row.definition,
+      definition_pt: row.definition_pt ?? null,
+      example: row.example,
+      example_translation: row.example_translation ?? null,
+      part_of_speech: row.part_of_speech ?? null,
+      content: { ...row.lexical, review: row.review, authorship: "guessword-editorial", translation: "original-pt-BR" },
+      source_record: sourceRecords.get(word_key)!,
+    };
   });
-
-  return inserted;
 }
 
-export const vocabularySeedSourceCount = legacyRecords.length;
+type CatalogEntry = ReturnType<typeof prepareOfficialCatalog>[number];
+type LexicalField = keyof Omit<CatalogEntry, "word_key" | "word" | "source_record">;
+const lexicalFields: LexicalField[] = [
+  "level", "definition", "definition_pt", "example", "example_translation", "part_of_speech", "content",
+];
+
+export type StoredEntry = Omit<CatalogEntry, "content" | "source_record"> & {
+  id: number;
+  content: unknown;
+  source_record: unknown;
+};
+
+export function planCatalog(entries: CatalogEntry[], rows: StoredEntry[]) {
+  const official = new Map(entries.map(row => [row.word_key, row]));
+  const saved = new Map(rows.map(row => [row.word_key, row]));
+  if (saved.size !== rows.length || rows.some(row => {
+    const entry = official.get(row.word_key);
+    return !entry || row.word !== entry.word || !isDeepStrictEqual(row.source_record, entry.source_record);
+  })) {
+    throw new Error("Unexpected lexical identity or original record.");
+  }
+
+  const inserts: string[] = [];
+  const updates: { word: string; fields: LexicalField[]; level?: { from: string; to: string } }[] = [];
+  const changed: CatalogEntry[] = [];
+  for (const entry of entries) {
+    const row = saved.get(entry.word_key);
+    if (!row) {
+      inserts.push(entry.word_key);
+      changed.push(entry);
+      continue;
+    }
+    const fields = lexicalFields.filter(field => !isDeepStrictEqual(row[field], entry[field]));
+    if (fields.length) {
+      updates.push({
+        word: entry.word_key,
+        fields,
+        ...(fields.includes("level") ? { level: { from: row.level, to: entry.level } } : {}),
+      });
+      changed.push(entry);
+    }
+  }
+  return { inserts, updates, unchanged: entries.length - changed.length, changed };
+}
