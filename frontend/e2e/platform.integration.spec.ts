@@ -31,10 +31,17 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     const certificate = page.getByRole("region", { name: "Certifique sua proficiência em inglês" });
     await expect(certificate.getByRole("link", { name: "Conhecer o teste de 50 minutos" })).toHaveAttribute("href", "https://www.efset.org/pt/ef-set-50/");
     await expect(certificate.getByRole("link", { name: "Conhecer o teste de 90 minutos" })).toHaveAttribute("href", "https://www.efset.org/pt/4-skill/");
-    for (const width of [768, 390]) {
+    for (const width of [1024, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 844 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
+    const menu = page.getByLabel("Abrir navegação");
+    await menu.click();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+    await menu.click();
+    await page.getByRole("main").click({ position: { x: 305, y: 25 } });
+    await expect(page.getByRole("navigation", { name: "Navegação móvel" })).toBeHidden();
     await page.setViewportSize({ width: 1260, height: 840 });
     await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Vocabulário" }).click();
     await expect(page.getByRole("heading", { name: "Vocabulário" })).toBeVisible({ timeout: 30_000 });
@@ -48,6 +55,16 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     await page.getByRole("button", { name: "Filtrar", exact: true }).click();
     const bread = page.getByRole("row").filter({ has: page.getByRole("link", { name: "bread", exact: true }) });
     await expect(bread.getByRole("cell", { name: "A1", exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 360, height: 800 });
+    const star = page.getByRole("button", { name: "Favorito de bread", exact: true });
+    await star.click();
+    await expect(star).toHaveAttribute("aria-pressed", "true");
+    await page.reload();
+    await expect(star).toHaveAttribute("aria-pressed", "true");
+    await star.click();
+    await expect(star).toHaveAttribute("aria-pressed", "false");
+    expect(await page.locator(".gw-library .gw-table-scroll").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.setViewportSize({ width: 1260, height: 840 });
     await page.getByLabel("Buscar palavra ou significado").fill("pão");
     await page.getByRole("button", { name: "Filtrar", exact: true }).click();
     await expect(bread).toBeVisible();
@@ -57,6 +74,16 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     await page.getByLabel("Classe gramatical").fill("verb");
     await page.getByRole("button", { name: "Filtrar", exact: true }).click();
     await expect(page.getByText("Nenhuma palavra encontrada")).toBeVisible();
+    await page.getByRole("link", { name: "Limpar filtros" }).click();
+    await expect(page.getByLabel("Buscar palavra ou significado")).toHaveValue("");
+    await expect(page.getByLabel("Classe gramatical")).toHaveValue("");
+    await expect(page.getByRole("table")).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByLabel("Classe gramatical")).toBeHidden();
+    await expect(page.getByRole("table").getByRole("link").first()).toBeInViewport();
+    await page.getByRole("button", { name: "Mais filtros" }).click();
+    await expect(page.getByLabel("Classe gramatical")).toBeVisible();
+    await page.setViewportSize({ width: 1260, height: 840 });
     await page.goto("/vocabulario?palavra=0");
     await expect(page.getByText("Palavra indisponível")).toBeVisible();
     const { rows: [apple] } = await pool.query("select id,example_translation from words where word_key='apple'");
@@ -164,6 +191,12 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     await expect(study.getByText(challenge.example, { exact: true })).toBeVisible();
     await expect(study.getByText(challenge.example_translation, { exact: true })).toBeVisible();
     await expect(study.getByRole("button", { name: "Ouvir voz sintetizada" })).toBeVisible();
+    await expect(study.getByText("Acertos consecutivos", { exact: false })).toContainText("1");
+    await expect(study.locator("time")).toContainText("Brasília");
+    await study.getByRole("button", { name: "Praticar outra palavra" }).click();
+    await expect(page.getByLabel("Sua resposta")).toBeFocused();
+    await expect(study.locator(".gw-letters")).toHaveCount(0);
+    await expect(study.getByText(challenge.example, { exact: true })).toHaveCount(0);
     await pool.query("update user_word_progress set next_review_at=now()-interval '1 minute' where user_id=$1 and word_id=$2", [fixture.id, challenge.id]);
     await nav.getByRole("link", { name: "Revisões", exact: true }).click();
     await expect(page.getByText("Vencida em", { exact: false })).toBeVisible();
@@ -180,6 +213,9 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     await page.getByLabel("Sua resposta").fill(challenge.word);
     await page.getByRole("button", { name: "Enviar resposta" }).click();
     await expect(study.getByRole("heading", { name: challenge.word, exact: true })).toBeVisible();
+    await expect(study.getByText("Conhecida", { exact: true })).toBeVisible();
+    await study.getByRole("button", { name: "Trocar modo" }).click();
+    await expect(study.getByRole("button", { name: "Digitação com dicas" })).toBeVisible();
     await nav.getByRole("link", { name: "Configurações" }).click();
     await page.getByRole("button", { name: "Sair da conta" }).click();
     await expect(page).toHaveURL(/\/login$/);
