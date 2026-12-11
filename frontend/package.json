@@ -15,6 +15,7 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:verify:dev": "tsx src/server/db/verify-development-migrations.ts",
     "db:seed": "tsx src/server/db/seed.ts",
     "catalog:build": "tsx src/server/db/build-curated-catalog.ts",
     "db:seed:curated": "tsx src/server/db/seed.ts"

@@ -103,7 +103,7 @@ Server Components can call the functions in `src/server/vocabulary/library.ts` a
 | Read, replace editable fields, or delete a list | `GET`, `PATCH`, or `DELETE /api/vocabulary/lists/:id` |
 | Add or remove a list word | `PUT` or `DELETE /api/vocabulary/lists/:id/:wordId` |
 
-The library defaults to the server-calculated current level. Personal views are `studied`, `known`, `lost`, `favorites`, and `due` for pending reviews. The `mastered` view reports `available: false` until that classification exists. Create and edit accept `name` and an optional `description`. All pages return `nextOffset`, which is null on the final page.
+The library defaults to the server-calculated current level. The `catalog` view browses the full catalog. The authenticated library page combines a CEFR browse filter with the personal views `studied`, `known`, `lost`, `favorites`, and `due`. The browse filter leaves the active study level under server control. The `mastered` view reports `available: false` until that classification exists. Create and edit accept `name` and an optional `description`. All pages return `nextOffset`, which is null on the final page.
 
 Opening a word detail creates no study record and views are not tracked. A word is studied after a recorded attempt, known after two consecutive correct answers, and lost if it has an incorrect attempt and is currently not known. Accuracy is correct attempts divided by attempts, or null before the first attempt. Pending reviews use the stored due date. A list reports the studied and known counts among its items using the owner's global word progress.
 

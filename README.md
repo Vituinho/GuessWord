@@ -1,113 +1,63 @@
-# GuessWord
+# GuessWord 2.0
 
-GuessWord é uma plataforma full-stack para aprender inglês com vocabulário adaptativo, prática com revisão espaçada e partidas multijogador.
+Plataforma para estudar vocabulário em inglês do A1 ao C2, com exercícios de digitação, revisão espaçada, biblioteca pessoal e acompanhamento de progresso.
 
----
+## Arquitetura
 
-## ⚠️ STATUS DO PROJETO
-> [!IMPORTANT]
-> - **O projeto anteriormente utilizava um backend hospedado em produção.**
-> - **Esse backend foi descontinuado.**
-> - **Atualmente o projeto funciona apenas em modo local (localhost).**
-> - Existe a possibilidade de o backend ser reativado no futuro, portanto, as opções e lógicas de integração com o backend online foram preservadas e podem ser reativadas através do botão de alternância de modo.
+A aplicação V2 está em `frontend/`. Ela usa Next.js 16, React 19, TypeScript, Tailwind CSS 4 e OpenUI no dashboard. O servidor usa Better Auth, PostgreSQL no Neon e Drizzle ORM. A aplicação web V2 funciona com esses serviços. O diretório `backend/` contém o Laravel histórico e a rota `/legacy` preserva o frontend histórico.
 
----
+O catálogo oficial tem 600 palavras e fica em `frontend/src/lib/vocabulary-data-v2.json`. O arquivo `vocabulary-data.json` preserva a fonte histórica. Os níveis são determinados pelo servidor. Dois acertos consecutivos tornam uma palavra conhecida e o nível seguinte abre quando 80% das palavras disponíveis do nível atual estão conhecidas. O intervalo de revisão depende do histórico de tentativas. [Auditoria e distribuição do vocabulário](frontend/docs/vocabulary-content-audit.md).
 
-## Como Funciona o Modo Local
+## Desenvolvimento
 
-A aplicação conta com um seletor unificado de API (**🔌 Local / Produção**) localizado:
-1. No canto superior direito da tela de Login/Cadastro.
-2. Na barra de navegação superior (`Topbar`) após efetuar o login.
+Use Node.js 24.x. No PowerShell, a partir da raiz do repositório:
 
-- **🔌 Local: Ativo (Recomendado)**: A aplicação direciona todas as chamadas à API para o seu backend local (`http://127.0.0.1:8000/api`).
-- **🔌 Produção**: A aplicação direciona as chamadas para a URL configurada no seu `.env.local` (apontando para o servidor de produção).
+```powershell
+Set-Location frontend
+npm ci
+Copy-Item v2.env.example .env.local
+```
 
----
+Configure `.env.local` com os valores do ambiente de desenvolvimento. O arquivo é ignorado pelo Git.
 
-## Requisitos Prévios
+| Variável | Finalidade |
+|---|---|
+| `DATABASE_URL` | Conexão pooled para a aplicação e o seed oficial |
+| `DATABASE_URL_UNPOOLED` | Conexão direta para Drizzle Kit e verificação das migrations |
+| `BETTER_AUTH_URL` | Origem exata da aplicação, como `http://localhost:3000` |
+| `BETTER_AUTH_SECRET` | Segredo aleatório e exclusivo do ambiente, com pelo menos 32 caracteres |
+| `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` | Par opcional para login pelo Google |
 
-Antes de começar, você precisará ter instalado em sua máquina:
-- **PHP** (versão 8.2 ou superior)
-- **Composer** (gerenciador de dependências PHP)
-- **Node.js** (versão 18 ou superior)
-- **NPM** (gerenciador de pacotes Node)
+A branch de desenvolvimento já recebeu as migrations e o catálogo. Para conferir o ambiente atual e iniciar a aplicação:
 
----
+```powershell
+npm run db:verify:dev
+npm run db:seed -- --dry-run
+npm run dev
+```
 
-## Instalação e Inicialização Passo a Passo
+Acesse `http://localhost:3000`. Consulte o guia do seed para publicar alterações editoriais autorizadas. [Seed oficial](frontend/docs/vocabulary-seed.md).
 
-### 1. Configurando o Backend (Laravel)
+## Validação
 
-1. Abra um terminal na pasta `backend/`:
-   ```bash
-   cd backend
-   ```
+```powershell
+npm run lint
+npm run typecheck
+npm test
+npm run catalog:build -- --check
+npm run build -- --webpack
+```
 
-2. Instale as dependências do Composer:
-   ```bash
-   composer install
-   ```
+Instale o Chromium do Playwright com `npx playwright install chromium` quando necessário. Para testar o build local com autenticação e Neon real:
 
-3. Crie o arquivo de configuração de ambiente `.env`:
-   ```bash
-   cp .env.example .env
-   ```
+```powershell
+$env:GUESSWORD_NEON_INTEGRATION = '1'
+$env:GUESSWORD_E2E_USE_BUILD = '1'
+npm run test:e2e -- --workers=1
+```
 
-4. Gere a chave única da aplicação:
-   ```bash
-   php artisan key:generate
-   ```
+Os testes verificam o ID da branch isolada antes de escrever e removem as contas temporárias criadas na execução. A verificação de migrations compara o journal aplicado e reproduz todas as migrations numa transação que termina com rollback. [Arquitetura e contratos](frontend/docs/guessword-v2-foundation.md).
 
-5. **Configuração do Banco de Dados SQLite**:
-   O backend está pré-configurado no arquivo `.env` para usar um banco de dados **SQLite** local.
-   - O projeto já possui um banco de dados SQLite pré-populado com as palavras e progresso em `backend/database/database.sqlite`.
-   - Certifique-se de que a variável `DB_DATABASE` no seu arquivo `backend/.env` aponta para o caminho absoluto ou relativo correto do arquivo sqlite. Exemplo:
-     ```env
-     DB_CONNECTION=sqlite
-     DB_DATABASE=database/database.sqlite
-     ```
-   - *Opcional*: Caso queira limpar o banco de dados e recriá-lo com dados novos do seeder padrão do Laravel, rode:
-     ```bash
-     php artisan migrate:fresh --seed
-     ```
+## Vercel
 
-6. Inicie o servidor local do Laravel:
-   ```bash
-   php artisan serve
-   ```
-   O servidor estará ativo em `http://127.0.0.1:8000`.
-
----
-
-### 2. Configurando o Frontend (Next.js)
-
-1. Abra outro terminal na pasta `frontend/`:
-   ```bash
-   cd frontend
-   ```
-
-2. Instale as dependências do Node:
-   ```bash
-   npm install
-   ```
-
-3. Crie o arquivo `.env.local` (opcional se quiser definir portas ou URLs de produção customizadas):
-   ```bash
-   cp .env.example .env.local
-   ```
-   *Nota: Por padrão, o frontend tentará conectar em `http://127.0.0.1:8000/api` se nenhuma variável for informada.*
-
-4. Inicie o servidor de desenvolvimento:
-   ```bash
-   npm run dev
-   ```
-   A aplicação Next.js estará acessível em `http://localhost:3000`.
-
----
-
-## Estrutura de Diretórios
-
-- `/backend` — API REST construída em Laravel e banco SQLite local.
-- `/frontend` — Lógica e interface web criadas com Next.js 16 + React 19.
-- `/frontend/src/services/apiClient.ts` — Wrapper de chamadas HTTP unificado.
-- `/frontend/src/store/LocalModeContext.tsx` — Contexto React para estado do modo local.
+O destino é o projeto existente do GuessWord, no domínio `guessword-pi.vercel.app`. A raiz pretendida é `frontend/`. A validação de um Preview isolado e a autorização de promoção precedem qualquer atualização do deployment servido pelo domínio atual. [Procedimento de Preview e produção](frontend/docs/vercel-release.md).
