@@ -15,7 +15,7 @@ Use Node.js 24.x. No PowerShell, a partir da raiz do repositório:
 ```powershell
 Set-Location frontend
 npm ci
-Copy-Item v2.env.example .env.local
+if (-not (Test-Path .env.local)) { Copy-Item v2.env.example .env.local }
 ```
 
 Configure `.env.local` com os valores do ambiente de desenvolvimento. O arquivo é ignorado pelo Git.

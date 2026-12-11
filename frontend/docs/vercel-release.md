@@ -27,3 +27,7 @@ Antes de configurar o Preview, confirme nome e ID da branch de Neon exclusiva e 
 - Confirme o build no histórico da Vercel e acesse `/api/health`. Verifique cadastro, login, logout, isolamento, exercícios, biblioteca, revisões e persistência em uma conta temporária no Preview. Se Google estiver habilitado, teste também o callback real.
 - Antes de qualquer alteração em produção, confirme a identidade do banco, seu journal Drizzle, esquema e inventário. Registre um ponto de recuperação anterior. Determine se os dados existentes já pertencem à V2 ou ao Laravel. Um ambiente legado exige um plano próprio de transferência de dados.
 - Após a aprovação de promoção, aplique somente as migrations necessárias por Drizzle e preserve o catálogo e os registros existentes. Confirme que a revisão aprovada é a servida no domínio público. Mantenha o deployment anterior disponível para reversão do código.
+
+## Evidência local
+
+O build configurado para Vercel passou em Node.js 24.20.0. O Playwright executou cinco testes contra o build e o Neon de desenvolvimento. O journal de desenvolvimento e as duas migrations do repositório coincidiram. A reprodução em transação resultou em 12 tabelas e 104 colunas e foi revertida. O dry-run do catálogo confirmou 600 palavras sem alterações previstas.
