@@ -1,31 +1,10 @@
-"use client";
-
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import { ProgressBar } from "@/components/ui/primitives";
-
-export const goals = [5, 10, 15, 20];
-export const goalKey = (id: string) => "guessword:daily:" + id;
-
-function subscribe(update: () => void) {
-  window.addEventListener("storage", update);
-  return () => window.removeEventListener("storage", update);
-}
-
-export function useGoal(id: string) {
-  return useSyncExternalStore(subscribe, () => {
-    try {
-      const value = Number(localStorage.getItem(goalKey(id)));
-      return goals.includes(value) ? value : 0;
-    } catch { return 0; }
-  }, () => 0);
-}
 
 type Day = { day: string; attempts: number };
 const weekday = new Intl.DateTimeFormat("pt-BR", { weekday: "short", timeZone: "UTC" });
 
-export function PracticeWeek({ days, userId }: { days: Day[]; userId: string }) {
-  const goal = useGoal(userId);
+export function PracticeWeek({ days, goal }: { days: Day[]; goal: number }) {
   const today = days.at(-1)?.attempts ?? 0;
   const active = days.filter(day => day.attempts > 0).length;
   return <section className="gw-panel gw-week" aria-labelledby="practice-title">

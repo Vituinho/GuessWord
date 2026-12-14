@@ -118,6 +118,7 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     await page.getByRole("button", { name: "Salvar nome" }).click();
     await expect(page.getByText("Nome atualizado.")).toBeVisible();
     await page.getByLabel("Exercícios por dia").selectOption("5");
+    await expect(page.getByText("Meta salva na sua conta.")).toBeVisible();
     await page.reload();
     await expect(page.getByLabel("Nome de exibição")).toHaveValue("Marina Costa");
     await expect(page.getByLabel("Exercícios por dia")).toHaveValue("5");

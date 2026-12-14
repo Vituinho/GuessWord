@@ -1,3 +1,5 @@
+import { deliver, mailReady } from "./mail";
+import { z } from "zod";
 import "server-only";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
@@ -30,9 +32,21 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
     maxPasswordLength: 120,
+    resetPasswordTokenExpiresIn: 1800,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: mailReady ? ({ user, token }) => deliver(user.email, token, true) : undefined,
+  },
+  emailVerification: {
+    expiresIn: 3600,
+    sendOnSignUp: false,
+    sendVerificationEmail: mailReady ? ({ user, token }) => deliver(user.email, token, false) : undefined,
   },
   user: {
     additionalFields: {
+      dailyGoal: {
+        type: "number", required: false, defaultValue: 0,
+        validator: { input: z.number().int().min(0).max(20).multipleOf(5) },
+      },
       nationality: {
         type: "string",
         required: false,
@@ -52,6 +66,8 @@ export const auth = betterAuth({
     storage: "database",
     modelName: "rateLimit",
     customRules: {
+      "/request-password-reset": { window: 60, max: 3 },
+      "/send-verification-email": { window: 60, max: 3 },
       "/sign-in/email": { window: 60, max: 5 },
       "/sign-up/email": { window: 60, max: 5 },
     },

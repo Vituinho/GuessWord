@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Field, Notice, SelectField } from "@/components/ui/primitives";
 import { authClient } from "@/lib/auth-client";
-import { goals, goalKey, useGoal } from "@/features/dashboard/practice-week";
+
 
 export function EditName({ name }: { name: string }) {
   const router = useRouter();
@@ -29,17 +29,24 @@ export function EditName({ name }: { name: string }) {
   </form>;
 }
 
-export function GoalPreference({ userId }: { userId: string }) {
-  const goal = useGoal(userId);
-  const [error, setError] = useState(false);
-  return <><SelectField label="Exercícios por dia" value={goal} onChange={event => {
+export function GoalPreference({ initial }: { initial: number }) {
+  const router = useRouter();
+  const [value, setValue] = useState(initial);
+  const [state, setState] = useState("idle");
+  return <><SelectField label="Exercícios por dia" value={value} disabled={state === "saving"} onChange={async event => {
+    const dailyGoal = Number(event.target.value);
+    setState("saving");
     try {
-      localStorage.setItem(goalKey(userId), event.target.value);
-      window.dispatchEvent(new Event("storage"));
-      setError(false);
-    } catch { setError(true); }
+      const result = await authClient.$fetch("/update-user", { method: "POST", body: { dailyGoal } });
+      if (result.error) throw new Error();
+      setValue(dailyGoal);
+      setState("saved");
+      router.refresh();
+    } catch { setState("error"); }
   }}>
     <option value="0">Sem meta</option>
-    {goals.map(value => <option key={value} value={value}>{value} exercícios</option>)}
-  </SelectField>{error && <Notice tone="error">O navegador bloqueou o armazenamento da meta.</Notice>}</>;
+    {[5, 10, 15, 20].map(goal => <option key={goal} value={goal}>{goal} exercícios</option>)}
+  </SelectField>
+  {state === "error" ? <Notice tone="error">Não foi possível salvar. Tente novamente.</Notice> :
+    <p role="status">{state === "saving" ? "Salvando…" : state === "saved" ? "Meta salva na sua conta." : "Sua meta acompanha a conta em todos os dispositivos."}</p>}</>;
 }

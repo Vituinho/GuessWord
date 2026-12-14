@@ -43,7 +43,7 @@ export default async function DashboardPage() {
   return <>
     <div className="gw-dashboard-head"><h1>Olá, {user.name.trim().split(/\s+/)[0]}.</h1><p>{totals.attempts ? "Continue de onde parou ou revise as palavras que já estudou." : "Comece com um desafio para aprender sua primeira palavra."}</p></div>
     <OpenUIDashboard program={program} />
-    <PracticeWeek days={week} userId={user.id} />
+    <PracticeWeek days={week} goal={user.dailyGoal ?? 0} />
     <div className="gw-dashboard-grid">
       <section className="gw-panel" aria-labelledby="dashboard-progress">
         <div className="gw-panel-heading"><h2 id="dashboard-progress">Progresso geral</h2><Link href="/progresso">Ver análise</Link></div>

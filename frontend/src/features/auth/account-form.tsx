@@ -66,6 +66,7 @@ export function AccountForm({ create = false }: { create?: boolean }) {
       {error && <Notice tone="error">{error}</Notice>}
       <Button disabled={pending}>{pending ? "Aguarde…" : create ? "Criar conta" : "Entrar"}{!pending && <Icon name="arrow" size={18} />}</Button>
     </form>
+    {!create && <p className="gw-auth-switch"><Link href="/recuperar">Esqueci minha senha</Link></p>}
     <p className="gw-auth-switch">{create ? "Já tem conta?" : "Primeira vez aqui?"} <Link href={create ? "/login" : "/cadastro"}>{create ? "Entrar" : "Crie sua conta"}</Link></p>
   </>;
 }
