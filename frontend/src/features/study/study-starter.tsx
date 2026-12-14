@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/layout/platform-icons";
 import { Badge, Button, Field, Notice } from "@/components/ui/primitives";
-import type { ChallengeMode, PublicChallenge, StudyQueue } from "@/domain/learning/policy";
+import { STUDY_TIMER_SECONDS, type ChallengeMode, type PublicChallenge, type StudyQueue } from "@/domain/learning/policy";
 import type { AttemptFeedback } from "@/server/learning/service";
 import { WordPronunciation } from "@/features/synthesized-pronunciation";
 
@@ -16,12 +17,17 @@ const options = [
 
 const endpoint = "/api/study/challenges";
 
+class QueueComplete extends Error {}
+
 async function post<T>(path: string, body?: object): Promise<T> {
   const response = await fetch(path, {
     method: "POST",
     ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
   });
   const data = await response.json();
+  if (response.status === 409 && ["all_levels_completed", "no_reviews_pending"].includes(data.error)) {
+    throw new QueueComplete(data.message);
+  }
   if (!response.ok) throw new Error(typeof data.message === "string" ? data.message : "Não foi possível concluir a ação.");
   return data as T;
 }
@@ -34,6 +40,7 @@ export function StudyStarter({ queue }: { queue: StudyQueue }) {
   const [seconds, setSeconds] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [done, setDone] = useState("");
   const answerField = useRef<HTMLInputElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
 
@@ -72,7 +79,9 @@ export function StudyStarter({ queue }: { queue: StudyQueue }) {
     if (pending) return;
     setPending(true); setError("");
     try { await operation(); }
-    catch (cause) { setError(cause instanceof TypeError || cause instanceof SyntaxError ? "Falha na conexão. Tente novamente." : cause instanceof Error ? cause.message : "Tente novamente."); }
+    catch (cause) {
+      if (cause instanceof QueueComplete) { setDone(cause.message); return; }
+      setError(cause instanceof TypeError || cause instanceof SyntaxError ? "Falha na conexão. Tente novamente." : cause instanceof Error ? cause.message : "Tente novamente."); }
     finally { setPending(false); }
   }
 
@@ -87,8 +96,9 @@ export function StudyStarter({ queue }: { queue: StudyQueue }) {
   }
 
   return <section className="gw-panel gw-study" aria-busy={pending}>
-    {!challenge && <>
+    {!challenge && !done && <>
       <h2>Escolha como praticar</h2>
+      <p>Você tem {STUDY_TIMER_SECONDS} segundos por palavra. O tempo começa ao escolher um modo.</p>
       {options.map(({ mode, label, icon, description }) =>
         <Button className="gw-mode" key={mode} variant="secondary" disabled={pending}
           aria-label={label} aria-describedby={mode} onClick={() => start(mode)}>
@@ -102,6 +112,7 @@ export function StudyStarter({ queue }: { queue: StudyQueue }) {
       <div className="gw-countdown" data-urgent={seconds <= 5} aria-hidden="true">
         <div style={{ transform: `scaleX(${Math.min(1, seconds / challenge.timerSeconds)})` }} />
       </div>
+      {!challenge.prompt && <p>Sem dicas. Digite uma palavra em inglês ou escolha “Não sei” para ver a resposta.</p>}
       {challenge.prompt && <>
         <p>{challenge.prompt.definitionPt ?? "Definição em português indisponível."}</p>
         <p className="gw-letters" lang="en" aria-live="polite">{Array.from({ length: challenge.prompt.wordLength }, (_, i) => (challenge.prompt?.revealedLetters.find(letter => letter.position === i)?.letter ?? (hint?.position === i ? hint.letter : "_"))).join(" ")}</p>
@@ -109,12 +120,25 @@ export function StudyStarter({ queue }: { queue: StudyQueue }) {
       {!seconds && <Notice tone="error">Tempo esgotado. Envie para ver o resultado.</Notice>}
       <form className="gw-form" onSubmit={(event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        const answer = String(new FormData(event.currentTarget).get("answer") ?? "");
+        const skip = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "skip";
+        const answer = skip ? "" : String(new FormData(event.currentTarget).get("answer") ?? "");
+        if (seconds && !skip && !answer.trim()) {
+          setError("Digite sua resposta ou escolha “Não sei”.");
+          answerField.current?.focus();
+          return;
+        }
         void run(async () => { setFeedback(await post<AttemptFeedback>(`${endpoint}/${challenge.challengeId}/submit`, { answer })); router.refresh(); });
-      }}><Field ref={answerField} id="answer" name="answer" label="Sua resposta" lang="en" placeholder="Escreva em inglês" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} maxLength={120} /><Button disabled={pending}>Enviar resposta</Button></form>
+      }}><Field ref={answerField} id="answer" readOnly={pending || !seconds} name="answer" label="Sua resposta" lang="en" placeholder="Escreva em inglês" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} maxLength={120} />
+        <div className="gw-actions">
+          <Button disabled={pending}>{pending ? "Enviando…" : seconds ? "Enviar resposta" : "Ver resultado"}</Button>
+          {!!seconds && <Button variant="secondary" value="skip" disabled={pending} aria-describedby="skip-note">Não sei</Button>}
+        </div>
+        {!!seconds && <p className="gw-field-help" id="skip-note">“Não sei” registra um erro e agenda a revisão.</p>}
+      </form>
     </>}
     {feedback && <>
       <Notice tone={feedback.correct ? "success" : "error"}>{feedback.correct ? "Resposta correta." : feedback.timedOut ? "Tempo esgotado." : "Resposta incorreta."}</Notice>
+      {!feedback.correct && <p>Sua resposta · <strong lang="en">{feedback.answer || "—"}</strong></p>}
       <div className="gw-word-content">
         <div className="gw-panel-heading">
           <h2 lang="en" ref={resultHeading} tabIndex={-1}>{feedback.word.word}</h2>
@@ -123,7 +147,7 @@ export function StudyStarter({ queue }: { queue: StudyQueue }) {
         <div><WordPronunciation word={feedback.word.word} audioUrl={feedback.word.audioUrl} /></div>
         <div>{feedback.word.definitionPt && <p>{feedback.word.definitionPt}</p>}
           <p lang="en">{feedback.word.definition}</p></div>
-        <div><p lang="en">{feedback.word.example}</p>
+        <div className="gw-example"><p lang="en">{feedback.word.example}</p>
           {feedback.word.exampleTranslation && <p>{feedback.word.exampleTranslation}</p>}</div>
       </div>
       <div className="gw-feedback">
@@ -131,10 +155,14 @@ export function StudyStarter({ queue }: { queue: StudyQueue }) {
         {feedback.progress.nextReviewAt && <p>Próxima revisão <time dateTime={feedback.progress.nextReviewAt}>{reviewDate.format(new Date(feedback.progress.nextReviewAt))} (Brasília)</time></p>}
       </div>
       <div className="gw-actions">
-        {challenge && <Button disabled={pending} onClick={() => start(challenge.mode)}>Praticar outra palavra <Icon name="arrow" size={18} /></Button>}
-        <Button variant="secondary" disabled={pending} onClick={() => { setChallenge(null); setFeedback(null); setHint(null); setError(""); }}>Trocar modo</Button>
+        {challenge && !done && <Button disabled={pending} onClick={() => start(challenge.mode)}>Praticar outra palavra <Icon name="arrow" size={18} /></Button>}
+        {!done && <Button variant="secondary" disabled={pending} onClick={() => { setChallenge(null); setFeedback(null); setHint(null); setError(""); }}>Trocar modo</Button>}
       </div>
     </>}
+    {done && <div className="gw-word-content">
+      <Notice tone="success">{done}</Notice>
+      <Link className="gw-text-link" href="/progresso">Ver meu progresso</Link>
+    </div>}
     {error && <Notice tone="error">{error}</Notice>}
   </section>;
 }

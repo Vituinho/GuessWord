@@ -64,6 +64,8 @@ test("persists authenticated study and deduplicates concurrent submissions", asy
     ]);
     for (const copy of copies) expect(copy.ok()).toBe(true);
     const [first, second] = await Promise.all(copies.map((copy) => copy.json()));
+    expect(first.answer).toBe(word.word);
+    expect(second.answer).toBe(first.answer);
     expect(second.attemptId).toBe(first.attemptId);
     expect(first).toMatchObject({ correct: true, progress: { attempts: 1, consecutiveCorrect: 1, known: false } });
     const { rows: [stored] } = await database.query(

@@ -12,12 +12,12 @@ export async function withStudyUser(
   headers: Headers,
   action: (userId: string) => Promise<unknown>,
 ): Promise<Response> {
-  const user = await getAuthenticatedUser(headers);
-  if (!user) {
-    return privateJson({ error: "unauthorized", message: "É necessário entrar na conta." }, 401);
-  }
-
   try {
+    const user = await getAuthenticatedUser(headers);
+    if (!user) {
+      return privateJson({ error: "unauthorized", message: "É necessário entrar na conta." }, 401);
+    }
+
     const result = await action(user.id);
     return result instanceof Response ? result : privateJson(result);
   } catch (error) {
@@ -25,7 +25,7 @@ export async function withStudyUser(
       return privateJson({ error: error.code, message: error.message }, error.status);
     }
 
-    console.error("Study request failed.", error);
+    console.error("Study request failed.", error instanceof Error ? error.name : "UnknownError");
     return privateJson({ error: "internal_error", message: "Não foi possível concluir a operação." }, 500);
   }
 }

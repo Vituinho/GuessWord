@@ -42,6 +42,7 @@ import { StudyDomainError } from "./errors";
 
 export type AttemptFeedback = {
   attemptId: string;
+  answer: string;
   correct: boolean;
   timedOut: boolean;
   word: {
@@ -462,6 +463,7 @@ function createAttemptFeedback(
 ): AttemptFeedback {
   return {
     attemptId: attempt.id,
+    answer: attempt.answer,
     correct: attempt.correct,
     timedOut: attempt.timedOut,
     word: {

@@ -185,6 +185,8 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     }
     await expect(study.getByRole("button", { name: "Ouvir voz sintetizada" })).toHaveCount(0);
     await expect(page.getByLabel("Sua resposta")).toBeFocused();
+    await study.getByRole("button", { name: "Enviar resposta" }).click();
+    await expect(study.getByRole("alert")).toContainText("Digite sua resposta");
     await page.getByLabel("Sua resposta").fill(challenge.word);
     await page.getByRole("button", { name: "Enviar resposta" }).click();
     await expect(study.getByRole("heading", { name: challenge.word, exact: true })).toBeVisible();
