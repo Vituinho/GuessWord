@@ -75,3 +75,18 @@ export async function getLearningDifficulties(userId: string) {
   ]);
   return { hardest, attention };
 }
+
+export async function getPracticeWeek(userId: string) {
+  const { rows } = await db.execute<{ day: string; attempts: number }>(sql`
+    with dates as (
+      select (now() at time zone ${ANALYTICS_ZONE})::date - n as day
+      from generate_series(0, 6) as offset_days(n)
+    )
+    select to_char(dates.day, 'YYYY-MM-DD') as day, count(${a.id})::int as attempts
+    from dates left join ${a} on ${a.userId} = ${userId}
+      and ${a.createdAt} >= (dates.day::timestamp at time zone ${ANALYTICS_ZONE})
+      and ${a.createdAt} < ((dates.day + 1)::timestamp at time zone ${ANALYTICS_ZONE})
+    group by dates.day order by dates.day
+  `);
+  return rows;
+}

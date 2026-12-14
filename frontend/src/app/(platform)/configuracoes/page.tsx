@@ -1,8 +1,26 @@
+import { EditName, GoalPreference } from "@/features/auth/profile";
 import { SignOut } from "@/features/auth/account-form";
 import { requirePlatformUser } from "@/server/auth/platform-session";
+export const metadata = { title: "Configurações · GuessWord" };
+
 export default async function SettingsPage() {
   const user = await requirePlatformUser();
-  return <><h1>Configurações</h1><p>Consulte os dados da sua conta.</p><section className="gw-panel"><h2>Conta</h2>
-    <dl className="gw-list"><div className="gw-row"><dt>Nome</dt><dd>{user.name}</dd></div><div className="gw-row"><dt>E-mail</dt><dd>{user.email}</dd></div></dl>
-    <SignOut /></section></>;
+  return <>
+    <h1>Configurações</h1>
+    <p>Personalize seu perfil e sua rotina de estudo.</p>
+    <div className="gw-settings">
+      <section className="gw-panel">
+        <h2>Perfil</h2>
+        <p>{user.email}</p>
+        <EditName name={user.name} />
+      </section>
+      <section className="gw-panel" id="meta">
+        <h2>Meta diária</h2>
+        <p>Cada exercício enviado conta uma vez, incluindo revisões. O dia começa à meia-noite em Brasília.</p>
+        <GoalPreference userId={user.id} />
+        <p>Preferência salva automaticamente para esta conta neste navegador. A meta não altera seu nível.</p>
+      </section>
+    </div>
+    <section className="gw-panel gw-panel-heading"><h2>Sessão atual</h2><SignOut /></section>
+  </>;
 }

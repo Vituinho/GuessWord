@@ -114,6 +114,13 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     await page.getByLabel("Abrir navegação").click();
     await page.getByRole("navigation", { name: "Navegação móvel" }).getByRole("link", { name: "Configurações" }).click();
     await expect(page.getByRole("heading", { name: "Configurações" })).toBeVisible();
+    await page.getByLabel("Nome de exibição").fill("Marina Costa");
+    await page.getByRole("button", { name: "Salvar nome" }).click();
+    await expect(page.getByText("Nome atualizado.")).toBeVisible();
+    await page.getByLabel("Exercícios por dia").selectOption("5");
+    await page.reload();
+    await expect(page.getByLabel("Nome de exibição")).toHaveValue("Marina Costa");
+    await expect(page.getByLabel("Exercícios por dia")).toHaveValue("5");
     await page.getByRole("button", { name: "Sair da conta" }).click();
     await expect(page).toHaveURL(/\/login$/);
     await page.getByLabel("E-mail").fill(email);
@@ -218,6 +225,9 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     await expect(study.getByText("Conhecida", { exact: true })).toBeVisible();
     await study.getByRole("button", { name: "Trocar modo" }).click();
     await expect(study.getByRole("button", { name: "Digitação com dicas" })).toBeVisible();
+    await study.getByRole("button", { name: "Digitação com dicas" }).click();
+    await expect(study.getByText("Não há revisões pendentes.")).toBeVisible();
+    await expect(study.getByRole("link", { name: "Ver meu progresso" })).toHaveAttribute("href", "/progresso");
     await nav.getByRole("link", { name: "Configurações" }).click();
     await page.getByRole("button", { name: "Sair da conta" }).click();
     await expect(page).toHaveURL(/\/login$/);
@@ -227,6 +237,9 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     const progress = page.getByRole("region", { name: "Progresso geral" });
     const completed = progress.getByText("Exercícios concluídos").locator("..");
     await expect(completed.getByText("2", { exact: true })).toBeVisible({ timeout: 30_000 });
+    const week = page.getByRole("region", { name: "Prática de hoje" });
+    await expect(week.getByRole("listitem")).toHaveCount(7);
+    await expect(week.getByRole("progressbar")).toHaveJSProperty("value", 40);
     await page.reload();
     await expect(completed.getByText("2", { exact: true })).toBeVisible();
   } finally {

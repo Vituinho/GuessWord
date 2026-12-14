@@ -328,3 +328,56 @@ button:disabled { opacity: .58; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Study routine and account preferences */
+.gw-week, .gw-settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; }
+.gw-week { align-items: center; font-size: .93rem; }
+.gw-week h2 { margin-bottom: .5rem; }
+.gw-week strong { color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.gw-week progress { margin: .55rem 0; max-width: 20rem; }
+.gw-week ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: .7rem; }
+.gw-week li { display: grid; gap: .3rem; justify-items: center; font-size: .82rem; color: var(--muted); }
+.gw-week li strong { min-width: 2rem; padding: .4rem .15rem; border-radius: .6rem; text-align: center; background: var(--color-canvas); }
+.gw-week li[data-active=true] strong { background: var(--color-brand); color: white; }
+.gw-week li:last-child time { color: var(--color-brand); font-weight: 700; }
+.gw-settings .gw-panel { display: grid; align-content: start; gap: 1rem; }
+.gw-settings p { font-size: .93rem; }
+.gw-settings form button { justify-self: start; }
+.gw-study { max-width: 45rem; }
+.gw-study .gw-actions .gw-primary { flex: 1; }
+.gw-example { padding: .8rem 1rem; background: var(--color-canvas); border-left: .25rem solid #99adef; border-radius: .15rem .7rem .7rem .15rem; }
+.gw-example p:first-child { color: var(--color-ink); margin: 0; font-size: 1.1rem; }
+.gw-study .gw-panel-heading h2:lang(en) { font: bold 2.35rem/1.2 Georgia, serif; }
+.gw-study .gw-panel-heading h2:focus { outline-offset: .2rem; }
+.gw-table-scroll, .gw-chart-scroll { scrollbar-color: #8395bd var(--color-canvas); }
+.gw-table-scroll th:first-child { position: sticky; left: 0; background: white; }
+.gw-table-scroll thead th:first-child { background: var(--color-canvas); }
+.gw-content :target { scroll-margin-top: 1rem; }
+.gw-empty { padding-block: 1rem; }
+.gw-panel .gw-empty + a { margin-top: .25rem; }
+.gw-mode { transition: border-color var(--motion), background var(--motion); }
+.gw-primary:active:not(:disabled) { transform: translateY(1px); }
+.gw-dialog { max-height: calc(100dvh - 2rem); }
+.gw-dialog .gw-button { min-height: 2.85rem; }
+.gw-panel audio { max-width: 100%; }
+@media (max-width: 64rem) {
+  .gw-week, .gw-settings { grid-template-columns: minmax(0, 1fr); }
+  .gw-settings { gap: 0; }
+  .gw-week ol { max-width: 30rem; }
+}
+@media (max-width: 38rem) {
+  .gw-week { gap: 1rem; }
+  .gw-week li strong { min-width: 1.85rem; }
+  .gw-study > .gw-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .gw-study .gw-actions button { overflow-wrap: normal; min-height: 3rem; }
+  .gw-study form .gw-secondary { flex: none; }
+  .gw-mode { padding: .85rem; gap: .7rem; }
+  .gw-mode small { font-size: .87rem; }
+  .gw-mode .gw-icon-tile { width: 2.25rem; height: 2.25rem; }
+  .gw-progress-metrics .gw-metric { padding-inline: .5rem; }
+  .gw-table-scroll th:first-child { max-width: 7rem; }
+  .gw-table-scroll .gw-table { overflow-wrap: normal; }
+  .gw-table-scroll .gw-table tbody th, .gw-table td:lang(en) { overflow-wrap: anywhere; min-width: 6rem; }
+  .gw-library .gw-table td:lang(en) { min-width: 0; }
+  .gw-panel .gw-table-scroll td time { white-space: nowrap; }
+}

@@ -114,3 +114,10 @@ export async function setFavorite(userId: string, wordId: number, favorite: bool
   }
   return { isFavorite: favorite };
 }
+
+export async function getNextReview(userId: string) {
+  const [row] = await db.select({ next: p.nextReviewAt }).from(p)
+    .where(and(eq(p.userId, userId), gt(p.nextReviewAt, sql`now()`)))
+    .orderBy(asc(p.nextReviewAt)).limit(1);
+  return row?.next ?? null;
+}
