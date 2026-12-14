@@ -16,6 +16,8 @@ function status(progress: WordProgress) {
   return progress.known ? "Conhecida" : progress.lost ? "Perdida" : progress.attempts ? "Em estudo" : "Ainda não estudada";
 }
 
+export const metadata = { title: "Vocabulário · GuessWord" };
+
 export default async function VocabularyPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requirePlatformUser();
   const query = await searchParams;

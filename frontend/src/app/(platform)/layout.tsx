@@ -4,6 +4,8 @@ import { PlatformBrand } from "@/components/layout/platform-brand";
 import { PlatformNav, SectionName } from "@/components/layout/platform-nav";
 import { requirePlatformUser } from "@/server/auth/platform-session";
 
+export const metadata = { robots: { index: false, follow: false } };
+
 export default async function PlatformLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePlatformUser();
   return <div className="gw-shell">

@@ -13,14 +13,14 @@ export function LearningChart({ id, title, description, points, activity = false
   const ticks = [...new Set([0, Math.round(max / 2), max])];
   return <figure className="gw-chart" aria-labelledby={`${id}-title`}>
     <figcaption><h3 id={`${id}-title`}>{title}</h3><p>{description}</p></figcaption>
-    <div className="gw-chart-scroll"><svg viewBox="0 0 720 163" role="group" aria-label={title}>
+    <div className="gw-chart-scroll" tabIndex={0} role="region" aria-label={title + " · valores na tabela de dados diários"}><svg viewBox="0 0 720 163" role="group" aria-label={title}>
       <defs><pattern id={`${id}-hatch`} patternUnits="userSpaceOnUse" width="5" height="5"><rect width="5" height="5" className="gw-chart-error" /><path d="M0 5L5 0" className="gw-chart-hatch" /></pattern></defs>
       {ticks.map(tick => <g key={tick} aria-hidden="true"><line x1="45" x2="695" y1={y(tick)} y2={y(tick)} className="gw-chart-grid" /><text x="38" y={y(tick) + 4} textAnchor="end">{tick}{ceiling === 100 ? "%" : ""}</text></g>)}
       {!activity && <path d={line} className="gw-chart-line" />}
       {points.map((p, i) => {
         const value = p.value;
         const tip = Math.min(505, Math.max(5, x(i) - 95));
-        return <g key={p.day} className="gw-chart-point" tabIndex={value === null ? undefined : 0} role="img" aria-label={p.label}>
+        return <g key={p.day} className="gw-chart-point" role="img" aria-label={p.label}>
           <title>{p.label}</title>
           {value !== null && (activity ? <>
             <rect x={x(i) - bar / 2} width={bar} y={y(value - (p.errors ?? 0))} height={135 - y(value - (p.errors ?? 0))} className="gw-chart-correct" />

@@ -6,6 +6,8 @@ import { CreateList } from "@/features/dashboard/create-list";
 import { listWords } from "@/server/vocabulary/library";
 import { EditListControls, ListItemButton } from "@/features/vocabulary-controls";
 
+export const metadata = { title: "Listas · GuessWord" };
+
 export default async function ListsPage({ searchParams }: { searchParams: Promise<{ id?: string; offset?: string; buscar?: string; origem?: string; resultados?: string }> }) {
   const user = await requirePlatformUser();
   const { id, offset: raw, buscar, origem, resultados } = await searchParams;
