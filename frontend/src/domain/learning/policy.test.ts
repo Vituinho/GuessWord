@@ -3,7 +3,7 @@ import {
   createPublicChallenge,
   createSecondLetterHint,
   isAnswerCorrect,
-  isKnown,
+  isKnown, learningLabel,
   MASTERY_MIN_HISTORY_DAYS,
   nextConsecutiveCorrect,
   STUDY_TIMER_SECONDS,
@@ -20,6 +20,18 @@ describe("learning policy", () => {
     expect(isKnown(2)).toBe(true);
     expect(nextConsecutiveCorrect(8, false)).toBe(0);
     expect(isKnown(nextConsecutiveCorrect(2, false))).toBe(false);
+  });
+
+  it("keeps classification reversible even after many correct answers", () => {
+    const label = (streak: number, errors: number) => learningLabel({
+      known: isKnown(streak), incorrectAttempts: errors, attempts: streak + errors,
+    });
+    expect(label(0, 0)).toBe("Ainda não estudada");
+    expect(label(1, 0)).toBe("Em estudo");
+    expect(label(200, 0)).toBe("Conhecida");
+    expect(label(0, 1)).toBe("Perdida");
+    expect(label(1, 1)).toBe("Perdida");
+    expect(label(2, 1)).toBe("Conhecida");
   });
 
   it("normalizes case and accents when comparing typed answers", () => {

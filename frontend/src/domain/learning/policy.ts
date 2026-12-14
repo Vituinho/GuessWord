@@ -144,3 +144,9 @@ export function createSecondLetterHint(word: string): { position: number; letter
 
   return secondLetter ? { position: 1, letter: secondLetter } : null;
 }
+
+export function learningLabel(progress: { known: boolean; incorrectAttempts: number; attempts: number }) {
+  if (progress.known) return "Conhecida";
+  if (progress.incorrectAttempts > 0) return "Perdida";
+  return progress.attempts ? "Em estudo" : "Ainda não estudada";
+}

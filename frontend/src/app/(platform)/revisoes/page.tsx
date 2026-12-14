@@ -1,3 +1,4 @@
+import { learningLabel } from "@/domain/learning/policy";
 import { getNextReview } from "@/server/vocabulary/library";
 import Link from "next/link";
 import { Badge, ButtonLink, EmptyState, Pagination } from "@/components/ui/primitives";
@@ -17,7 +18,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
     <section className="gw-panel">{queue.items.length ? <>
       <ButtonLink href="/aprender?fila=revisao">Iniciar revisão</ButtonLink>
       <ul className="gw-list">{queue.items.map(word => <li className="gw-row" key={word.id}>
-        <div><Link className="gw-text-link" lang="en" href={`/vocabulario?view=due&palavra=${word.id}`}>{word.word}</Link> <Badge>{word.level}</Badge>
+        <div><Link className="gw-text-link" lang="en" href={`/vocabulario?view=due&palavra=${word.id}`}>{word.word}</Link> <Badge>{word.level}</Badge> <Badge>{learningLabel(word.progress)}</Badge>
         {word.progress.nextReviewAt && <p>Vencida em <time dateTime={word.progress.nextReviewAt.toISOString()}>{formatDate.format(word.progress.nextReviewAt)}</time></p>}</div>
         {word.progress.incorrectAttempts > 0 && <span className="gw-review-errors">{word.progress.incorrectAttempts} {word.progress.incorrectAttempts === 1 ? "erro" : "erros"}</span>}
       </li>)}</ul>
