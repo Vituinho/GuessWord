@@ -32,9 +32,10 @@ export const users = pgTable("users", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   nationality: text("nationality"),
+  dailyGoal: integer("daily_goal").notNull().default(0),
   createdAt: instant("created_at").notNull().defaultNow(),
   updatedAt: instant("updated_at").notNull().defaultNow(),
-});
+}, table => [check("users_daily_goal_check", sql`${table.dailyGoal} in (0,5,10,15,20)`)]);
 
 export const sessions = pgTable("sessions", {
   id: text("id").primaryKey(),

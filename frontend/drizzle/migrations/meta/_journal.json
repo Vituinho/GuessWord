@@ -15,6 +15,13 @@
       "when": 1796663932447,
       "tag": "0001_vocabulary_list_description",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797267964488,
+      "tag": "0002_daily_goal",
+      "breakpoints": true
     }
   ]
 }

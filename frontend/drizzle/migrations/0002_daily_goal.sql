@@ -1,0 +1,2 @@
+ALTER TABLE "users" ADD COLUMN "daily_goal" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "users" ADD CONSTRAINT "users_daily_goal_check" CHECK ("users"."daily_goal" in (0,5,10,15,20));
