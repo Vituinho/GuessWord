@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Field, Notice, SelectField } from "@/components/ui/primitives";
 import { authClient } from "@/lib/auth-client";
@@ -31,9 +31,10 @@ export function EditName({ name }: { name: string }) {
 
 export function GoalPreference({ initial }: { initial: number }) {
   const router = useRouter();
+  const [refreshing, refresh] = useTransition();
   const [value, setValue] = useState(initial);
   const [state, setState] = useState("idle");
-  return <><SelectField label="Exercícios por dia" value={value} disabled={state === "saving"} onChange={async event => {
+  return <><SelectField label="Exercícios por dia" value={refreshing ? value : initial} disabled={refreshing || state === "saving"} onChange={async event => {
     const dailyGoal = Number(event.target.value);
     setState("saving");
     try {
@@ -41,12 +42,12 @@ export function GoalPreference({ initial }: { initial: number }) {
       if (result.error) throw new Error();
       setValue(dailyGoal);
       setState("saved");
-      router.refresh();
+      refresh(() => router.refresh());
     } catch { setState("error"); }
   }}>
     <option value="0">Sem meta</option>
     {[5, 10, 15, 20].map(goal => <option key={goal} value={goal}>{goal} exercícios</option>)}
   </SelectField>
   {state === "error" ? <Notice tone="error">Não foi possível salvar. Tente novamente.</Notice> :
-    <p role="status">{state === "saving" ? "Salvando…" : state === "saved" ? "Meta salva na sua conta." : "Sua meta acompanha a conta em todos os dispositivos."}</p>}</>;
+    <p role="status">{state === "saving" || refreshing ? "Salvando…" : state === "saved" && initial === value ? "Meta salva na sua conta." : "Sua meta acompanha a conta em todos os dispositivos."}</p>}</>;
 }
