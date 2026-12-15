@@ -53,10 +53,10 @@ export function FavoriteButton({ id, favorite, compactWord }: { id: number; favo
   </Button>{error}</div>;
 }
 
-export function ListItemButton({ listId, wordId, present }: { listId: string; wordId: number; present: boolean }) {
+export function ListItemButton({ listId, wordId, present, toggle = false }: { listId: string; wordId: number; present: boolean; toggle?: boolean }) {
   const { pending, error, run } = useMutation();
   const [changed, setChanged] = useState<boolean | null>(null);
-  const included = changed ?? present;
+  const included = toggle ? changed ?? present : present;
   return <div><Button variant="secondary" disabled={pending}
     onClick={() => void run(() => mutate(`lists/${listId}/${wordId}`, included ? "DELETE" : "PUT"), () => setChanged(!included))}>
     {included ? "Remover palavra" : "Adicionar palavra"}

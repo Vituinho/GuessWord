@@ -55,7 +55,7 @@ export default async function VocabularyPage({ searchParams }: { searchParams: P
           <p>Ao criar uma lista aqui, você já salva esta palavra nela.</p>
           <ul className="gw-list">{lists.items.map(list => <li className="gw-row" key={list.id}>
             <Link className="gw-text-link" href={`/listas?id=${list.id}`}>{list.name}</Link>
-            <ListItemButton key={word.id} listId={list.id} wordId={word.id} present={Boolean(list.member)} />
+            <ListItemButton key={word.id} listId={list.id} wordId={word.id} present={Boolean(list.member)} toggle />
           </li>)}</ul>
           <Pagination previous={position ? listPage(Math.max(0, position - 10)) : undefined} next={lists.nextOffset === null ? undefined : listPage(lists.nextOffset)} />
         </section>}

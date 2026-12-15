@@ -33,7 +33,9 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
           <Button>Buscar</Button>
         </form>
         {matches && (matches.items.length ? <ul className="gw-list">{matches.items.map(word => <li className="gw-row" key={word.id}>
-          <span lang="en">{word.word}</span><ListItemButton listId={list.id} wordId={word.id} present={false} />
+          <span lang="en">{word.word}</span>{list.items.some(item => item.id === word.id)
+            ? <Badge>Já está na lista</Badge>
+            : <ListItemButton listId={list.id} wordId={word.id} present={false} />}
         </li>)}</ul> : <EmptyState title="Nenhuma palavra encontrada">Tente outro termo ou outra coleção.</EmptyState>)}
         {matches && <Pagination previous={resultsOffset ? matchHref(Math.max(0, resultsOffset - 10)) : undefined} next={matches.nextOffset === null ? undefined : matchHref(matches.nextOffset)} />}
       </section></>}</>;
