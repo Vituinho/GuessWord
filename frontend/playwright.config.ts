@@ -16,7 +16,11 @@ export default defineConfig({
     baseURL,
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "firefox", testMatch: /compatibility\.spec\.ts$/, use: { ...devices["Desktop Firefox"] } },
+    { name: "webkit", testMatch: /compatibility\.spec\.ts$/, use: { ...devices["Desktop Safari"] } },
+  ],
   webServer: {
     command: `npm run ${serverCommand} -- --hostname 127.0.0.1 --port 3100`,
     url: `${baseURL}/api/health`,

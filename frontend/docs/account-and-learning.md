@@ -1,0 +1,36 @@
+# Conta e aprendizagem
+
+## E-mail
+
+O servidor usa Better Auth e a API HTTP do Resend. Configurar no ambiente local privado:
+
+- BETTER_AUTH_URL com a origem exata da aplicação.
+- BETTER_AUTH_SECRET estável, aleatório e exclusivo do ambiente.
+- RESEND_API_KEY com permissão de envio.
+- AUTH_EMAIL_FROM com um remetente em domínio verificado no Resend.
+
+Não colocar esses segredos em NEXT_PUBLIC_*. Desativar rastreamento de cliques nos e-mails de autenticação. Sem remetente e chave, o envio fica indisponível. A resposta genérica de recuperação não confirma a existência de uma conta. A aceitação pelo provedor não comprova chegada à caixa postal.
+
+Em /login, escolher “Esqueci minha senha”. O link de redefinição vale 30 minutos. Better Auth verifica validade e consome o token ao trocar a senha, revogando sessões. O link de confirmação de e-mail vale uma hora. Em /configuracoes, solicitar ou repetir a confirmação. A verificação é voluntária para preservar o acesso das contas existentes. Links usam fragmentos e exigem ação explícita. Não registrar URLs, tokens ou dados de sessão em relatórios.
+
+## Preferências
+
+A migração 0002 acrescenta users.daily_goal com valor padrão zero (sem meta). As opções são 5, 10, 15 e 20. Um UPDATE autenticado grava o campo. Em concorrência prevalece a última gravação confirmada pelo banco. Uma nova consulta ou navegação atualiza os outros dispositivos. Não há transmissão em tempo real. Metas antigas do localStorage não são enviadas automaticamente, para evitar sobrescrever a escolha de outro dispositivo. Selecionar a meta uma vez em Configurações.
+
+## Política de aprendizagem
+
+Dois acertos consecutivos classificam a palavra como conhecida. O erro ou a desistência explícita zera a sequência e preserva o histórico. Uma palavra conhecida pode precisar de revisão. O painel, a lista e a fila não a tratam como permanentemente aprendida. A promoção continua em 80% das palavras conhecidas, sem regressão.
+
+Sem dicas, a palavra sorteada continua sem pista identificadora. A tentativa inicial sozinha é uma medida fraca de evocação. Depois do erro, ler o significado e o exemplo, ocultar o conteúdo e reproduzir a palavra. O treino local reutiliza a comparação de respostas, sem criar tentativa, avançar nível ou mudar datas. A próxima revisão real continua sendo calculada pelo servidor.
+
+### Proposta para Dominada · pendente de aprovação
+
+Manter a palavra conhecida e exigir três revisões corretas na fila devidas em datas distintas de Brasília, com pelo menos 90 dias entre o primeiro acerto e a última revisão correta. A tentativa mais recente precisa ser uma revisão correta. Usar somente tentativas persistidas, associadas à fila efetiva, sem contar reenvios ou rascunhos. O espaçamento já vem das datas de revisão. A janela longa evita que uma sessão de repetição seja confundida com retenção duradoura. Três datas servem como evidência repetida e são uma hipótese de produto a validar.
+
+Um erro suspende a classificação, preservando a janela histórica. A recuperação exige restabelecer a sequência e concluir uma revisão correta. Sem evidência suficiente, manter a classificação atual. Dominada seria um subconjunto de Conhecida, sem dupla contagem ou mudança na promoção. A regra proposta não está ativa.
+
+## Validação
+
+Executar as suítes funcionais e a de compatibilidade separadamente. O Better Auth persiste o limite de cinco cadastros e cinco logins por minuto no banco. Aguardar pelo menos 60 segundos após a última tentativa antes de iniciar outra bateria. Reiniciar o servidor não limpa esse limite.
+
+Executar o build local com Node 24 e o servidor de testes do Playwright. Com GUESSWORD_NEON_INTEGRATION=1, GUESSWORD_E2E_USE_BUILD=1 e GW_COMPAT=1, usar `npm run test:e2e -- compatibility.spec --workers=1 --trace=off`. Instalar os três motores do Playwright no cache de testes. Usar segredo de teste efêmero. O cenário de recuperação usa tokens de teste para a conta criada pela suíte, sem enviar mensagens. Nunca executar contra produção. Validar entrega em caixa controlada separadamente.
