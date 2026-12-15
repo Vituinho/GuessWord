@@ -1,21 +1,18 @@
+import { learningLabel as status } from "@/domain/learning/policy";
+import { getLists } from "@/server/vocabulary/lists";
+import { CreateList } from "@/features/dashboard/create-list";
 import Link from "next/link";
 import { Badge, Button, EmptyState, Field, Pagination, ProgressBar, SelectField, Table } from "@/components/ui/primitives";
 import { WORD_VIEWS, type WordView } from "@/domain/vocabulary/library";
 import { requirePlatformUser } from "@/server/auth/platform-session";
 import { getProgress, getWord, listWords } from "@/server/vocabulary/library";
-import { FavoriteButton, LibraryFilters } from "@/features/vocabulary-controls";
+import { FavoriteButton, LibraryFilters, ListItemButton } from "@/features/vocabulary-controls";
 import { WordPronunciation } from "@/features/synthesized-pronunciation";
 import type { LexicalContent } from "@/domain/vocabulary/curation";
 import { CEFR_LEVELS } from "@/domain/vocabulary/levels";
 
 const labels: Partial<Record<WordView, string>> = { current: "Biblioteca", studied: "Minhas palavras", known: "Conhecidas", lost: "Perdidas", favorites: "Favoritas", due: "Revisões pendentes" };
 const formatDate = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Sao_Paulo" });
-type WordProgress = NonNullable<Awaited<ReturnType<typeof getWord>>>["progress"];
-
-function status(progress: WordProgress) {
-  return progress.known ? "Conhecida" : progress.lost ? "Perdida" : progress.attempts ? "Em estudo" : "Ainda não estudada";
-}
-
 export const metadata = { title: "Vocabulário · GuessWord" };
 
 export default async function VocabularyPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -31,6 +28,9 @@ export default async function VocabularyPage({ searchParams }: { searchParams: P
   if (typeof query.palavra === "string") {
     const id = Number(query.palavra);
     const word = /^\d+$/.test(query.palavra) && id > 0 && id <= 2147483647 ? await getWord(user.id, id) : null;
+    const position = typeof query.listas === "string" && /^\d{1,6}$/.test(query.listas) ? Number(query.listas) : 0;
+    const lists = word ? await getLists(user.id, { offset: position, limit: 10 }, word.id) : null;
+    const listPage = (n: number) => `/vocabulario?${filters}&palavra=${id}&listas=${n}#colecoes`;
     const content = (word?.metadata as { curation?: LexicalContent } | null)?.curation;
     return <>
       <Link className="gw-text-link" href={`/vocabulario?${filters}`}>Voltar ao vocabulário</Link>
@@ -50,6 +50,15 @@ export default async function VocabularyPage({ searchParams }: { searchParams: P
           {([["synonyms", "Sinônimos no contexto"], ["antonyms", "Antônimos no contexto"], ["collocations", "Combinações comuns"]] as const).map(([field, label]) =>
             content?.[field]?.length ? <div key={field}><h2>{label}</h2><ul className="gw-actions">{content[field].map(term => <li key={term} lang="en"><Badge>{term}</Badge></li>)}</ul></div> : null)}
         </section>
+        {lists && <section className="gw-panel" id="colecoes">
+          <div className="gw-panel-heading"><h2>Minhas listas</h2><CreateList wordId={word.id} /></div>
+          <p>Ao criar uma lista aqui, você já salva esta palavra nela.</p>
+          <ul className="gw-list">{lists.items.map(list => <li className="gw-row" key={list.id}>
+            <Link className="gw-text-link" href={`/listas?id=${list.id}`}>{list.name}</Link>
+            <ListItemButton key={word.id} listId={list.id} wordId={word.id} present={Boolean(list.member)} />
+          </li>)}</ul>
+          <Pagination previous={position ? listPage(Math.max(0, position - 10)) : undefined} next={lists.nextOffset === null ? undefined : listPage(lists.nextOffset)} />
+        </section>}
         <section className="gw-panel"><div className="gw-panel-heading"><h2>Seu progresso</h2><Badge>{status(word.progress)}</Badge></div>
           <dl className="gw-list"><div className="gw-row"><dt>Acertos</dt><dd>{word.progress.correctAttempts}</dd></div>
           <div className="gw-row"><dt>Erros</dt><dd>{word.progress.incorrectAttempts}</dd></div>

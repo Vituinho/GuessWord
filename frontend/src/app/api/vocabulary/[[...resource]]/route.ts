@@ -77,13 +77,16 @@ async function mutate(request: Request, context: Context) {
     if (item || (id ? method !== "PATCH" : method !== "POST")) return missing();
     if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") return invalid();
     const body = await readJsonObject(request);
-    if (!body || !hasOnlyKeys(body, ["name", "description"]) || typeof body.name !== "string" ||
+    if (!body || !hasOnlyKeys(body, id ? ["name", "description"] : ["name", "description", "wordId"]) || typeof body.name !== "string" ||
         (body.description != null && typeof body.description !== "string")) return invalid();
     const name = body.name.trim();
     const description = body.description?.trim() || null;
     if (!name || name.length > 80 || (description?.length ?? 0) > 500) return invalid();
     const fields = { name, description };
-    return id ? await editList(userId, id, fields) ?? missing() : privateJson(await createList(userId, fields), 201);
+    if (id) return await editList(userId, id, fields) ?? missing();
+    if (body.wordId !== undefined && (typeof body.wordId !== "number" || !positiveId(String(body.wordId)))) return invalid();
+    const list = await createList(userId, fields, body.wordId);
+    return list ? privateJson(list, 201) : missing();
   });
 }
 

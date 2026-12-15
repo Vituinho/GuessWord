@@ -55,11 +55,12 @@ export function FavoriteButton({ id, favorite, compactWord }: { id: number; favo
 
 export function ListItemButton({ listId, wordId, present }: { listId: string; wordId: number; present: boolean }) {
   const { pending, error, run } = useMutation();
-  const [added, setAdded] = useState(false);
+  const [changed, setChanged] = useState<boolean | null>(null);
+  const included = changed ?? present;
   return <div><Button variant="secondary" disabled={pending}
-    onClick={() => void run(() => mutate(`lists/${listId}/${wordId}`, present ? "DELETE" : "PUT"), () => { if (!present) setAdded(true); })}>
-    {present ? "Remover palavra" : "Adicionar palavra"}
-  </Button>{added && <Notice tone="success">Palavra adicionada.</Notice>}{error}</div>;
+    onClick={() => void run(() => mutate(`lists/${listId}/${wordId}`, included ? "DELETE" : "PUT"), () => setChanged(!included))}>
+    {included ? "Remover palavra" : "Adicionar palavra"}
+  </Button>{changed !== null && <Notice tone="success">{changed ? "Palavra adicionada." : "Palavra removida."}</Notice>}{error}</div>;
 }
 
 export function EditListControls({ id, name, description }: { id: string; name: string; description: string | null }) {

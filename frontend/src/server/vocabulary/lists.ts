@@ -14,8 +14,8 @@ const stats = {
 };
 type ListFields = { name: string; description: string | null };
 
-export async function getLists(userId: string, page: Page) {
-  const rows = await db.select({ ...listFields, progress: stats }).from(lists)
+export async function getLists(userId: string, page: Page, wordId?: number) {
+  const rows = await db.select({ ...listFields, progress: stats, ...(wordId ? { member: sql<boolean>`coalesce(bool_or(${items.wordId} = ${wordId}), false)` } : {}) }).from(lists)
     .leftJoin(items, eq(items.listId, lists.id))
     .leftJoin(userWordProgress, and(eq(userWordProgress.userId, userId), eq(userWordProgress.wordId, items.wordId)))
     .where(eq(lists.userId, userId)).groupBy(lists.id)
@@ -37,9 +37,13 @@ export async function getList(userId: string, id: string, page: Page) {
   }, { accessMode: "read only", isolationLevel: "repeatable read" });
 }
 
-export async function createList(userId: string, fields: ListFields) {
-  const [list] = await db.insert(lists).values({ userId, ...fields }).returning(listFields);
-  return list;
+export async function createList(userId: string, fields: ListFields, wordId?: number) {
+  return withDbTransaction(async tx => {
+    if (wordId && !(await tx.select({ id: words.id }).from(words).where(eq(words.id, wordId)).limit(1)).length) return null;
+    const [list] = await tx.insert(lists).values({ userId, ...fields }).returning(listFields);
+    if (wordId) await tx.insert(items).values({ listId: list.id, wordId });
+    return list;
+  });
 }
 
 export async function editList(userId: string, id: string, fields: ListFields) {
