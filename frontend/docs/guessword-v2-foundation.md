@@ -1,6 +1,6 @@
 # GuessWord 2.0 foundation
 
-This document covers the new full-stack foundation in `frontend/`. The Laravel backend and its API remain in place and are not changed by this phase. The existing page is also intentionally retained until the EnglishCentral references arrive.
+This document covers the new full-stack foundation in `frontend/`. The Laravel backend and its API remain in place and are not changed by this phase. The previous page is kept at `/legacy`, which only answers in development or with `GUESSWORD_ENABLE_LEGACY=1`. This document records the foundation; the root [README](../../README.md) describes the current product.
 
 ## Runtime and stack
 
@@ -38,12 +38,12 @@ The initial schema contains:
 - Per-user level unlocks/completions, challenge sessions, and immutable attempt records.
 - User-owned vocabulary lists and list items.
 
-`db:seed` is transactional and idempotent: it inserts in batches and does nothing on a normalized-word conflict. It does not overwrite a row that was already imported. The import preparation test checks the full 600-row source, level distribution, and source-record preservation. No historical attempts or progress are synthesized. No SQLite file or recoverable database backup was found in the checked-out repository/history; this does not establish that no external copy exists.
+`db:seed` is transactional and idempotent: it inserts in batches and does nothing on a normalized-word conflict. It does not overwrite a row that was already imported. The catalog now holds 1,000 words, applied by the editorial operations described in [the 1,000-word notes](catalog-1000-compatibility.md). The import preparation test checks the full 600-row base source, level distribution, and source-record preservation. No historical attempts or progress are synthesized. No SQLite file or recoverable database backup was found in the checked-out repository/history; this does not establish that no external copy exists.
 
 ## Domain rules and server boundary
 
 - The server obtains the user ID from the validated Better Auth session. Study request bodies accept only the requested mode, queue, or answer; client IDs, levels, progress, and word IDs are rejected.
-- Challenge creation reveals only the first letter and Portuguese prompt in hinted mode. Without hints, it returns neither the answer nor definitions/examples that could disclose it. The correct word and contextual feedback are returned only after an attempt is submitted.
+- Challenge creation reveals only the first letter and a meaning prompt in hinted mode (the English definition when the Portuguese one contains the answer). Without hints, it returns neither the answer nor definitions/examples that could disclose it. The correct word and contextual feedback are returned only after an attempt is submitted.
 - Each challenge is tied to its authenticated user and stored in PostgreSQL. Submission locks the user's row and challenge row, updates the attempt, per-word progress, review schedule, and level progress in one transaction. A unique attempt per challenge makes retries idempotent.
 - A word is known at two or more consecutive correct answers. An error resets the streak and removes its known classification.
 - Level progression is calculated from the actual catalog count: `ceil(totalWords * 0.80)` known words. Unlock/completion is persisted; later errors update word classification but do not relock an already released level.
@@ -58,7 +58,7 @@ The initial schema contains:
 - `POST /api/study/challenges/:challengeId/hint`: reveal the second letter after the midpoint in hinted mode.
 - `POST /api/study/challenges/:challengeId/submit`: submit an `answer`; repeated submissions return the stored attempt result.
 
-No complete learning UI or final visual redesign is included in this phase. A small Better Auth browser client is available for subsequent UI integration.
+Challenge creation is limited to 150 per user per minute.
 
 ## Migrations and checks
 
@@ -74,7 +74,7 @@ npm run test:e2e
 npm run build
 ```
 
-The Playwright smoke test starts the existing page with local dummy auth/database environment values. It does not connect to Neon.
+Without `GUESSWORD_NEON_INTEGRATION=1`, Playwright skips the database suites and does not connect to Neon.
 
 ### Neon integration test
 

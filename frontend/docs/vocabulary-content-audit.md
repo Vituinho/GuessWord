@@ -1,5 +1,7 @@
 # Auditoria do vocabulário
 
+> Registro histórico da versão de 600 palavras. O catálogo atual tem 1.000; veja [Compatibilidade do catálogo de 1.000](catalog-1000-compatibility.md).
+
 ## Catálogo oficial
 
 A versão pública do catálogo tem 600 chaves lexicais únicas e 600 traduções autorais de exemplos. As 600 entradas receberam uma revisão editorial de confiança média na Fase 6. Na Fase 6.1, todas passaram pela triagem CEFR por lema e classe gramatical descrita abaixo. A segunda validação independente de definição, tradução, exemplo e classe ocorreu em um lote de decisões por sentido. A confiança editorial global permanece média.

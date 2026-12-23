@@ -124,7 +124,7 @@ test("real browser practices all three word sources on development Neon", async 
       await submit.click();
     };
     const finish = async () => {
-      await expect(page.getByRole("heading", { name: "Sessão concluída" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Sessão concluída" })).toBeVisible({ timeout: 12_000 });
       await page.getByRole("button", { name: "Nova sessão" }).click();
     };
 
@@ -210,7 +210,7 @@ test("real browser practices all three word sources on development Neon", async 
       const second: PublicChallenge = await (await following).json();
       expect(second).toMatchObject({ level: "A2", batch: { position: 2 } });
       for (let position = 2; position <= 5; position++) {
-        await expect(progress).toHaveText(`${position} / 5`);
+        await expect(progress).toHaveText(`${position} / 5`, { timeout: 12_000 });
         await skip.click();
       }
       await finish();

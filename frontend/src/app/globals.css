@@ -392,3 +392,6 @@ dl.gw-feedback dd { font-weight: 700; }
   .gw-library .gw-table td:lang(en) { min-width: 0; }
   .gw-panel .gw-table-scroll td time { white-space: nowrap; }
 }
+
+.gw-not-found { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: .75rem; text-align: center; margin-inline: auto; }
+.gw-result { display: grid; gap: 1rem; }

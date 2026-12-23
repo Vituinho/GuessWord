@@ -29,6 +29,8 @@ const emptySource = {
   missed_words: "Você ainda não tem erros nem respostas fora do tempo para praticar.",
 } satisfies Record<StudySource, string>;
 const feedbackMs = 1000;
+// A wrong answer is the moment to read the correction, listen to it or retry from memory.
+const correctionMs = 5000;
 type Letter = { position: number; letter: string };
 
 function answerSlots(length: number, revealed: Letter[], answer: string) {
@@ -54,7 +56,17 @@ async function post<T>(path: string, body?: object): Promise<T> {
     throw new QueueComplete(data.message);
   }
   if (!response.ok) throw new Error(typeof data.message === "string" ? data.message : "Não foi possível concluir a ação.");
+  if (typeof data.expiresAt === "string") {
+    data.expiresAt = toDeviceClock(data.expiresAt, response.headers.get("date"));
+  }
   return data as T;
+}
+
+/** The deadline is issued by the server; a device with a wrong clock would otherwise lose the whole timer. */
+export function toDeviceClock(expiresAt: string, serverDate: string | null, now = Date.now()) {
+  const skew = now - Date.parse(serverDate ?? "");
+  // The Date header has one-second precision, so small differences are noise.
+  return Number.isFinite(skew) && Math.abs(skew) > 2000 ? new Date(Date.parse(expiresAt) + skew).toISOString() : expiresAt;
 }
 
 export function StudyStarter({ queue, availability }: { queue: StudyQueue; availability: Record<StudySource, number> }) {
@@ -70,6 +82,7 @@ export function StudyStarter({ queue, availability }: { queue: StudyQueue; avail
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [recall, setRecall] = useState(false);
+  const [held, setHeld] = useState(false);
   const [retry, setRetry] = useState("");
   const [done, setDone] = useState("");
   const busy = useRef(false);
@@ -144,6 +157,7 @@ export function StudyStarter({ queue, availability }: { queue: StudyQueue; avail
         mode, queue, source, size, batchId: selection.current.id, position: results.completed + 1,
       });
       setRecall(false);
+      setHeld(false);
       setRetry("");
       setDraft("");
       setHint(null);
@@ -155,15 +169,19 @@ export function StudyStarter({ queue, availability }: { queue: StudyQueue; avail
 
   const sessionSize = challenge?.batch?.size ?? size;
 
+  const lastWord = results.completed >= sessionSize;
+  const advance = useCallback(() => {
+    if (!challenge) return;
+    if (lastWord) setDone(queue === "due_reviews" && sessionSize < size
+      ? "Você concluiu as revisões disponíveis ao iniciar a sessão." : "Você terminou a sessão.");
+    else start(challenge.mode);
+  }, [challenge, lastWord, queue, sessionSize, size, start]);
+
   useEffect(() => {
-    if (!challenge || !feedback || pending || done || recall || error) return;
-    const timer = window.setTimeout(() => {
-      if (results.completed >= sessionSize) setDone(queue === "due_reviews" && sessionSize < size
-        ? "Você concluiu as revisões disponíveis ao iniciar a sessão." : "Você terminou a sessão.");
-      else start(challenge.mode);
-    }, feedbackMs);
+    if (!feedback || pending || done || recall || held || error) return;
+    const timer = window.setTimeout(advance, feedback.correct ? feedbackMs : correctionMs);
     return () => window.clearTimeout(timer);
-  }, [challenge, done, error, feedback, pending, queue, recall, results.completed, sessionSize, size, start]);
+  }, [advance, done, error, feedback, held, pending, recall]);
 
   const prompt = challenge?.prompt;
   const revealed = [...(prompt?.revealedLetters ?? []), ...(hint ? [hint] : [])];
@@ -211,7 +229,8 @@ export function StudyStarter({ queue, availability }: { queue: StudyQueue; avail
       </div>
       {!challenge.prompt && <p>Sem dicas · {challenge.level}. Não há pistas sobre a palavra sorteada. Se não souber, escolha “Não sei” e tente lembrar a palavra depois de ler o exemplo.</p>}
       {challenge.prompt && <>
-        <p><Badge>{challenge.level}</Badge> {challenge.prompt.definitionPt ?? "Definição em português indisponível."}</p>
+        <p><Badge>{challenge.level}</Badge> {challenge.prompt.definitionPt
+          ?? (challenge.prompt.definitionEn ? <span lang="en">{challenge.prompt.definitionEn}</span> : "Definição indisponível.")}</p>
       </>}
       {!seconds && <Notice tone="error">Tempo esgotado. Envie para ver o resultado.</Notice>}
       <form className="gw-form" onSubmit={(event: FormEvent<HTMLFormElement>) => {
@@ -283,7 +302,8 @@ export function StudyStarter({ queue, availability }: { queue: StudyQueue; avail
       <Button>Conferir</Button>
       <Button type="button" variant="secondary" onClick={() => setRecall(false)}>Voltar ao resultado</Button>
     </form>}
-    {!done && feedback && !recall && <>
+    {!done && feedback && !recall && <div className="gw-result" onPointerDown={() => setHeld(!feedback.correct)}
+      onKeyDown={() => setHeld(!feedback.correct)}>
       <Notice tone={feedback.correct ? "success" : "error"}>{feedback.correct ? "Resposta correta." : feedback.timedOut ? "Tempo esgotado." : !feedback.answer
         ? (practiceOnly ? "Você escolheu “Não sei”." : "Você escolheu “Não sei”. A palavra voltará para revisão.")
         : "Resposta incorreta."}</Notice>
@@ -305,8 +325,11 @@ export function StudyStarter({ queue, availability }: { queue: StudyQueue; avail
         {feedback.progress.nextReviewAt && <p>Próxima revisão <time dateTime={feedback.progress.nextReviewAt}>{reviewDate.format(new Date(feedback.progress.nextReviewAt))} (Brasília)</time></p>}
       </div>
       {error && challenge ? <Button disabled={pending} onClick={() => start(challenge.mode)}>Tentar carregar a próxima palavra</Button>
-        : <p>{results.completed >= sessionSize ? "O resumo abrirá em instantes." : "A próxima palavra abrirá em instantes."}</p>}
-    </>}
+        : <>
+          {!feedback.correct && <Button disabled={pending} onClick={advance}>{lastWord ? "Ver resumo" : "Próxima palavra"} <Icon name="arrow" size={18} /></Button>}
+          <p>{held ? "Avanço automático pausado." : lastWord ? "O resumo abrirá em instantes." : "A próxima palavra abrirá em instantes."}</p>
+        </>}
+    </div>}
     {done && <div className="gw-word-content">
       <h2 ref={summaryHeading} tabIndex={-1}>{results.completed ? "Sessão concluída" : "Nenhuma palavra disponível"}</h2>
       <Notice tone="success">{done}</Notice>

@@ -2,13 +2,41 @@
 
 Plataforma para estudar vocabulário em inglês do A1 ao C2, com exercícios de digitação, revisão espaçada, biblioteca pessoal e acompanhamento de progresso.
 
+## Estado do projeto
+
+- A V2 está na branch `feat/guessword-v2-foundation`, publicada apenas como **Preview** na Vercel.
+- `https://guessword-pi.vercel.app` continua servindo a **V1**. A promoção da V2 depende de autorização explícita e dos itens em [Pendências para o lançamento público](#pendências-para-o-lançamento-público).
+
+## O que funciona
+
+- **Conta:** cadastro, login, logout, sessão persistente e páginas protegidas. Cada usuário só acessa os próprios dados.
+- **Estudo:** exercícios de 20 segundos, com ou sem dicas (primeira letra e, na metade do tempo, a segunda). Sessões de 5, 10, 20, 30 ou 50 palavras sorteadas do nível atual, das palavras conhecidas ou das erradas, além da fila de revisões vencidas.
+- **Correção:** o acerto avança sozinho após 1 segundo. O erro fica 5 segundos na tela e o avanço pausa se o usuário interagir com a explicação.
+- **Regras:** dois acertos consecutivos tornam a palavra conhecida e o nível seguinte abre com 80% do nível atual conhecido.
+- **Biblioteca:** busca e filtros, definições e traduções, exemplos, pronúncia pela síntese de voz do navegador, favoritos, listas privadas e histórico.
+- **Progresso:** palavras estudadas, conhecidas e erradas, taxa de acerto, progresso por nível, meta diária e gráficos de 7, 30 e 90 dias.
+
+A classificação **Dominada** ainda não está ativa. A [proposta de regra](frontend/docs/account-and-learning.md) aguarda aprovação.
+
+## Catálogo
+
+O catálogo integrado tem **1.000 palavras**: A1 254, A2 183, B1 167, B2 166, C1 135 e C2 95. Dessas, 414 têm transcrição IPA.
+
+Limites conhecidos:
+
+- A meta registrada é de 2.000 palavras **por nível** e não foi atingida.
+- 167 classificações CEFR são estimativas editoriais.
+- As 400 traduções de exemplo das palavras novas ([arquivo](frontend/data/vocabulary-expansion/editorial/1000/example-translations.json)) foram redigidas por IA e ainda não passaram por revisão humana.
+
+Evolução sugerida: primeiro uma revisão bilíngue independente das 1.000 palavras (começando pelas estimativas, por C1/C2 e pelas traduções novas). Depois, lotes revisados de cerca de 200 a 250 palavras, priorizando os níveis menores.
+
 ## Arquitetura
 
-A aplicação V2 está em `frontend/`. Ela usa Next.js 16, React 19, TypeScript, Tailwind CSS 4 e OpenUI no dashboard. O servidor usa Better Auth, PostgreSQL no Neon e Drizzle ORM. A aplicação web V2 funciona com esses serviços. O diretório `backend/` contém o Laravel histórico e a rota `/legacy` preserva o frontend histórico.
+A aplicação V2 está em `frontend/`: Next.js 16, React 19, TypeScript, Tailwind CSS 4, OpenUI no dashboard, Better Auth, PostgreSQL no Neon e Drizzle ORM. O diretório `backend/` contém o Laravel histórico, que a V2 não usa. A tela antiga (`/legacy`) só responde em desenvolvimento ou com `GUESSWORD_ENABLE_LEGACY=1`.
 
-O catálogo oficial tem 600 palavras e fica em `frontend/src/lib/vocabulary-data-v2.json`. O arquivo `vocabulary-data.json` preserva a fonte histórica. Os níveis são determinados pelo servidor. Dois acertos consecutivos tornam uma palavra conhecida e o nível seguinte abre quando 80% das palavras disponíveis do nível atual estão conhecidas. O intervalo de revisão depende do histórico de tentativas. [Auditoria e distribuição do vocabulário](frontend/docs/vocabulary-content-audit.md).
+[Arquitetura e contratos](frontend/docs/guessword-v2-foundation.md) · [Conta e aprendizagem](frontend/docs/account-and-learning.md)
 
-## Desenvolvimento
+## Desenvolvimento local
 
 Use Node.js 24.x. No PowerShell, a partir da raiz do repositório:
 
@@ -18,37 +46,83 @@ npm ci
 if (-not (Test-Path .env.local)) { Copy-Item v2.env.example .env.local }
 ```
 
-Configure `.env.local` com os valores do ambiente de desenvolvimento. O arquivo é ignorado pelo Git.
+Preencha o `.env.local` (ignorado pelo Git) com os valores do ambiente de desenvolvimento:
 
 | Variável | Finalidade |
 |---|---|
-| `DATABASE_URL` | Conexão pooled para a aplicação e o seed oficial |
-| `DATABASE_URL_UNPOOLED` | Conexão direta para Drizzle Kit e verificação das migrations |
+| `DATABASE_URL` | Conexão pooled, usada pela aplicação e pelo seed |
+| `DATABASE_URL_UNPOOLED` | Conexão direta, usada pelas migrations |
 | `BETTER_AUTH_URL` | Origem exata da aplicação, como `http://localhost:3000` |
-| `BETTER_AUTH_SECRET` | Segredo aleatório e exclusivo do ambiente, com pelo menos 32 caracteres |
-| `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` | Par opcional para login pelo Google |
+| `BETTER_AUTH_SECRET` | Segredo aleatório, exclusivo do ambiente, com 32 caracteres ou mais |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Opcional, em par, para login pelo Google |
+| `RESEND_API_KEY`, `AUTH_EMAIL_FROM` | Opcional, em par, para recuperação de senha e confirmação de e-mail |
 
-A branch de desenvolvimento já recebeu as migrations e o catálogo. Para conferir o ambiente atual e iniciar a aplicação:
+Sem `BETTER_AUTH_URL` e `BETTER_AUTH_SECRET` o build falha.
 
 ```powershell
-npm run db:verify:dev
-npm run db:seed -- --dry-run
 npm run dev
 ```
 
-Acesse `http://localhost:3000`. Consulte o guia do seed para publicar alterações editoriais autorizadas. [Seed oficial](frontend/docs/vocabulary-seed.md).
+Acesse `http://localhost:3000`.
 
-## Validação
+## Banco de dados
+
+Somente a branch Neon `guessword-v2-dev` (banco `neondb`, ID `br-holy-shape-b6jokil2`) é usada no desenvolvimento. Nunca rode migrations, seeds ou testes contra a produção.
+
+### Migrations
+
+O schema fica em `frontend/src/server/db/schema.ts` e as migrations em `frontend/drizzle/migrations/` (atualmente `0000` a `0003`).
+
+```powershell
+npm run db:generate
+```
+
+```powershell
+npm run db:migrate
+```
+
+`db:migrate` altera o banco apontado por `DATABASE_URL_UNPOOLED`. Confira o alvo antes. Para o ambiente de desenvolvimento, a verificação abaixo compara o journal e reproduz as migrations numa transação desfeita ao final:
+
+```powershell
+npm run db:verify:dev
+```
+
+### Catálogo
+
+`npm run db:seed` publica a base de 600 palavras. Em um banco que já tem as 1.000, ele é recusado, por desenho. As 1.000 são aplicadas sobre essa base em quatro passos, com um arquivo de backup novo, fora do Git:
+
+```powershell
+$backup = Join-Path $HOME 'guessword-editorial-backup.json'
+```
+
+```powershell
+npm run db:seed -- --editorial-backup $backup
+```
+
+```powershell
+npm run db:seed -- --editorial-rehearse $backup
+```
+
+```powershell
+npm run db:seed -- --editorial-apply $backup
+```
+
+```powershell
+npm run db:seed -- --editorial-verify
+```
+
+O ensaio termina em rollback e a aplicação exige o recibo dele. O backup contém dados de aprendizagem de usuários; trate como privado. O seed aceita apenas a branch de desenvolvimento. Publicar o catálogo em outro banco exige liberar esse alvo de forma explícita no código, após revisão. [Seed](frontend/docs/vocabulary-seed.md) · [Compatibilidade do catálogo de 1.000](frontend/docs/catalog-1000-compatibility.md)
+
+## Testes
 
 ```powershell
 npm run lint
 npm run typecheck
 npm test
-npm run catalog:build -- --check
 npm run build -- --webpack
 ```
 
-Instale o Chromium do Playwright com `npx playwright install chromium` quando necessário. Para testar o build local com autenticação e Neon real:
+Instale os navegadores do Playwright com `npx playwright install` quando necessário. Sem variáveis extras, `npm run test:e2e` roda apenas o que não depende de banco. Para a suíte completa, contra o build local e o Neon de desenvolvimento:
 
 ```powershell
 $env:GUESSWORD_NEON_INTEGRATION = '1'
@@ -56,8 +130,31 @@ $env:GUESSWORD_E2E_USE_BUILD = '1'
 npm run test:e2e -- --workers=1
 ```
 
-Os testes verificam o ID da branch isolada antes de escrever e removem as contas temporárias criadas na execução. A verificação de migrations compara o journal aplicado e reproduz todas as migrations numa transação que termina com rollback. [Arquitetura e contratos](frontend/docs/guessword-v2-foundation.md).
+| Variável | Efeito |
+|---|---|
+| `GW_COMPAT=1` | Liga a suíte de compatibilidade (Chromium, Firefox e WebKit) |
+| `GW_SCREENSHOTS=<pasta>` | Liga a revisão visual e grava as capturas na pasta, fora do repositório |
 
-## Vercel
+`study-word-sources.spec` também aceita um PostgreSQL local com `GW_LOCAL_STUDY_TEST=1`; esse ambiente local não é montado pelo repositório.
 
-O destino é o projeto existente do GuessWord, no domínio `guessword-pi.vercel.app`. A raiz pretendida é `frontend/`. A validação de um Preview isolado e a autorização de promoção precedem qualquer atualização do deployment servido pelo domínio atual. [Procedimento de Preview e produção](frontend/docs/vercel-release.md).
+Os testes conferem o ID da branch antes de escrever e apagam somente as contas temporárias que criaram. O Better Auth limita cadastros e logins por minuto no banco; se um teste receber 429, aguarde um minuto e rode de novo.
+
+## Publicar um Preview
+
+Um push na branch `feat/guessword-v2-foundation` gera um Preview no projeto Vercel `guessword` (raiz `frontend/`, Node 24.x). Antes do push:
+
+1. Rode lint, typecheck, testes e build.
+2. Confirme que o banco do Preview é separado da produção e já recebeu as migrations novas e o catálogo. O build na Vercel roda `scripts/check-deploy-database.mjs`, que registra no log a branch Neon usada e interrompe o deploy se faltar migration ou o catálogo estiver vazio.
+3. Depois do deploy, confira `/api/health`, cadastro, login, um exercício e a persistência do progresso no Preview.
+
+[Procedimento de Preview e produção](frontend/docs/vercel-release.md)
+
+## Pendências para o lançamento público
+
+- Provedor de e-mail com domínio verificado: sem ele não há recuperação de senha nem confirmação de e-mail.
+- Troca de senha e exclusão de conta pelo próprio usuário.
+- Política de privacidade e termos de uso.
+- Banco de produção definido, com inventário, backup, plano para os dados da V1 e liberação explícita para publicar o catálogo.
+- Revisão humana do catálogo.
+- Limite de requisições nas rotas de vocabulário (login, cadastro e criação de exercícios já são limitados).
+- Validação em aparelhos reais (teclado virtual, Safari no iOS, leitor de tela).

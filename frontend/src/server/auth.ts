@@ -5,6 +5,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
 import { authSchema } from "@/server/db/schema";
 import { db } from "@/server/db";
+import { trustedOrigins } from "./auth/origins";
 
 function requiredEnvironmentVariable(name: string): string {
   const value = process.env[name];
@@ -23,6 +24,7 @@ export const auth = betterAuth({
   appName: "GuessWord",
   baseURL: requiredEnvironmentVariable("BETTER_AUTH_URL"),
   secret: requiredEnvironmentVariable("BETTER_AUTH_SECRET"),
+  trustedOrigins: trustedOrigins(),
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: authSchema,

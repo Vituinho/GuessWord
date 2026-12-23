@@ -72,6 +72,9 @@ export type AttemptFeedback = {
   currentLevel: CefrLevel | null;
 };
 
+// A person answers at most about one word per second; this only stops scripted loops.
+const MAX_CHALLENGES_PER_MINUTE = 150;
+
 export type StudyBatchRequest = { id: string; position: number; size: number; source: StudySource };
 
 function eligibleWords(
@@ -105,7 +108,7 @@ function eligibleWords(
     ];
 
   return {
-    query: tx.select({ id: words.id, word: words.word, level: words.level, definitionPt: words.definitionPt })
+    query: tx.select({ id: words.id, word: words.word, level: words.level, definitionPt: words.definitionPt, definition: words.definition })
       .from(words).leftJoin(userWordProgress, and(eq(userWordProgress.userId, userId), eq(userWordProgress.wordId, words.id)))
       .leftJoin(misses, source === "missed_words" ? eq(misses.wordId, words.id) : sql`false`)
       .where(and(predicate, previous ? notExists(previous) : undefined)),
@@ -155,7 +158,7 @@ export async function createStudyChallenge(
       size = first?.batchSize ?? null;
       const existing = sessions.find(session => session.batchPosition === batch.position);
       if (existing) {
-        const [word] = await tx.select({ word: words.word, definitionPt: words.definitionPt })
+        const [word] = await tx.select({ word: words.word, definitionPt: words.definitionPt, definition: words.definition })
           .from(words).where(eq(words.id, existing.wordId));
         return { ...createPublicChallenge({
           challengeId: existing.id, word, level: existing.level, mode, queue,
@@ -165,6 +168,13 @@ export async function createStudyChallenge(
       if (batch.position !== sessions.length + 1 || (last && !last.submittedAt) || (size !== null && batch.position > size)) {
         throw new StudyDomainError("invalid_batch_position", 409, "Responda à palavra atual antes de continuar.");
       }
+    }
+
+    const [recent] = await tx.select({ total: count() }).from(studySessions).where(and(
+      eq(studySessions.userId, userId), gte(studySessions.startedAt, new Date(now.getTime() - 60_000)),
+    ));
+    if (recent.total >= MAX_CHALLENGES_PER_MINUTE) {
+      throw new StudyDomainError("too_many_challenges", 429, "Muitos exercícios em pouco tempo. Aguarde um minuto.");
     }
 
     const level = await findCurrentLevel(tx, userId);

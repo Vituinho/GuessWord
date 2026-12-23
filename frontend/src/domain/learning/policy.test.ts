@@ -90,3 +90,17 @@ describe("learning policy", () => {
     expect(MASTERY_MIN_HISTORY_DAYS).toBe(90);
   });
 });
+
+it("swaps a Portuguese meaning that reveals the answer for an English definition that does not", () => {
+  const hinted = (word: string, definitionPt: string, definition: string) => createPublicChallenge({
+    challengeId: "id", mode: "typed_with_hints", queue: "current_level", level: "A1",
+    startedAt: epoch, expiresAt: epoch, word: { word, definitionPt, definition },
+  }).prompt;
+
+  expect(hinted("banana", "banana", "A long curved fruit.")).toMatchObject({
+    definitionPt: null, definitionEn: "A long curved fruit.",
+  });
+  expect(hinted("map", "mapa", "Maps show places.")?.definitionEn).toBeUndefined();
+  expect(hinted("apple", "maçã", "A round fruit.")).toMatchObject({ definitionPt: "maçã" });
+  expect(hinted("apple", "maçã", "A round fruit.")?.definitionEn).toBeUndefined();
+});

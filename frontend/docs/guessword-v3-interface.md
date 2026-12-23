@@ -18,7 +18,7 @@ The library opens at the level determined by the server and includes personal vi
 
 Private lists support creation, editing, deletion, search for additions from the current level or previously studied words, item removal, and personal coverage. Reviews retain the server order and show the due date and error count. The study screen requests the second hint at the midpoint and leaves its authorization to the server. It renders the answer, definitions, and example from the submission response.
 
-Mastery classification and password recovery remain unavailable.
+Mastery classification remains unavailable. Password recovery exists in the code and works only where an e-mail provider is configured (see [account and learning](account-and-learning.md)).
 
 ## Learning analytics
 

@@ -18,5 +18,6 @@ it("plans 400 inserts and preserves legacy source identity through reclassificat
     estimates: 167,
     reclassified: 313,
   });
+  expect(entries.filter(row => !row.example_translation)).toEqual([]);
   expect(planCatalog(entries, entries.map((row, index) => ({ ...row, id: index + 1 }))).changed).toEqual([]);
 });

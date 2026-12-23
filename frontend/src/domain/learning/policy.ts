@@ -82,6 +82,7 @@ export function updateReviewSchedule(
 export type ChallengeWord = {
   word: string;
   definitionPt: string | null;
+  definition?: string;
 };
 
 export type ChallengeMode = "typed_with_hints" | "typed_without_hints";
@@ -102,6 +103,7 @@ export type PublicChallenge = {
   batch?: { size: number; position: number; source: StudySource };
   prompt?: {
     definitionPt: string | null;
+    definitionEn?: string;
     wordLength: number;
     revealedLetters: Array<{ position: number; letter: string }>;
   };
@@ -129,10 +131,16 @@ export function createPublicChallenge(input: {
 
   if (mode === "typed_with_hints") {
     const characters = Array.from(word.word);
+    const answer = word.word.toLocaleLowerCase("en-US");
+    const givesAway = word.definitionPt?.toLocaleLowerCase("en-US").includes(answer) ?? false;
+    const definitionPt = givesAway ? null : word.definitionPt;
+    // Prefix match on word starts, so inflections of the answer are also withheld.
+    const startsWithAnswer = new RegExp(`(^|[^a-z])${answer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i");
+    const definitionEn = !definitionPt && word.definition && !startsWithAnswer.test(word.definition)
+      ? word.definition : undefined;
     challenge.prompt = {
-      definitionPt: word.definitionPt?.toLocaleLowerCase("en-US").includes(word.word.toLocaleLowerCase("en-US"))
-        ? null
-        : word.definitionPt,
+      definitionPt,
+      ...(definitionEn && { definitionEn }),
       wordLength: characters.length,
       revealedLetters: characters.length > 1
         ? [{ position: 0, letter: characters[0] }]

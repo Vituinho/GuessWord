@@ -1,6 +1,8 @@
 # Preparação do GuessWord 2.0 para Vercel
 
-A implantação usa o projeto existente vinculado a `Vituinho/GuessWord` e preserva `https://guessword-pi.vercel.app`. A branch candidata ao Preview é `feat/guessword-v2-foundation`. Em 11 de dezembro de 2026, a página pública respondeu HTTP 200 e `/api/health` respondeu HTTP 404. A API de gestão retornou HTTP 403 para a sessão local e o painel solicitou login. As configurações remotas, o Preview e os callbacks ainda precisam ser confirmados com acesso ao projeto.
+A implantação usa o projeto Vercel `guessword` (time `vituinhos-projects`), vinculado a `Vituinho/GuessWord`, e preserva `https://guessword-pi.vercel.app`, que serve a V1. A branch do Preview é `feat/guessword-v2-foundation`, com endereço estável `https://guessword-git-feat-guessword-v2-foundation-vituinhos-projects.vercel.app`. O Preview usa proteção de deployment da Vercel: entre com uma conta do time ou use `vercel curl`.
+
+Em 23 de dezembro de 2026, o Preview tinha `DATABASE_URL`, `BETTER_AUTH_URL` e `BETTER_AUTH_SECRET` próprios do escopo. Não havia variáveis de Google ou Resend, nem variáveis de banco para Produção.
 
 ## Projeto existente
 
@@ -20,7 +22,7 @@ A implantação usa o projeto existente vinculado a `Vituinho/GuessWord` e prese
 
 Configure as variáveis pelo painel da Vercel, no escopo do ambiente correspondente. Se habilitar Google, registre o callback `/api/auth/callback/google` na origem exata de cada ambiente. O login por e-mail funciona independentemente do Google. Para Drizzle Kit, mantenha `DATABASE_URL_UNPOOLED` na execução administrativa e use a conexão direta do mesmo ambiente-alvo.
 
-Antes de configurar o Preview, confirme nome e ID da branch de Neon exclusiva e seu inventário. Prepare o schema nela com as migrations registradas e disponibilize o catálogo oficial. O seed deste repositório aceita exclusivamente a branch de desenvolvimento autorizada. Para um alvo novo, a publicação do catálogo requer uma identificação explícita e revisada do ambiente, ou uma cópia verificada do catálogo já publicado a partir de uma base sem dados pessoais. Preserve a separação entre desenvolvimento, Preview e produção.
+Antes de publicar no Preview, confirme nome e ID da branch de Neon exclusiva e seu inventário. Prepare o schema nela com as migrations registradas e disponibilize o catálogo oficial. O seed deste repositório aceita exclusivamente a branch de desenvolvimento autorizada. As migrations atuais vão de `0000` a `0003`, e o catálogo tem 1.000 palavras. Para um alvo novo, a publicação do catálogo requer uma identificação explícita e revisada do ambiente, ou uma cópia verificada do catálogo já publicado a partir de uma base sem dados pessoais. Preserve a separação entre desenvolvimento, Preview e produção.
 
 ## Verificar o Preview e preparar promoção
 
@@ -28,6 +30,8 @@ Antes de configurar o Preview, confirme nome e ID da branch de Neon exclusiva e 
 - Antes de qualquer alteração em produção, confirme a identidade do banco, seu journal Drizzle, esquema e inventário. Registre um ponto de recuperação anterior. Determine se os dados existentes já pertencem à V2 ou ao Laravel. Um ambiente legado exige um plano próprio de transferência de dados.
 - Após a aprovação de promoção, aplique somente as migrations necessárias por Drizzle e preserve o catálogo e os registros existentes. Confirme que a revisão aprovada é a servida no domínio público. Mantenha o deployment anterior disponível para reversão do código.
 
-## Evidência local
+## Liberação do schema
 
-O build configurado para Vercel passou em Node.js 24.20.0. O Playwright executou cinco testes contra o build e o Neon de desenvolvimento. O journal de desenvolvimento e as duas migrations do repositório coincidiram. A reprodução em transação resultou em 12 tabelas e 104 colunas e foi revertida. O dry-run do catálogo confirmou 600 palavras sem alterações previstas.
+A migration `0003_study_word_sources.sql` precisa estar aplicada no banco-alvo antes do código que a usa. Sem ela, a criação de exercícios falha.
+
+O `buildCommand` de `vercel.json` executa antes `scripts/check-deploy-database.mjs`, uma verificação somente leitura. Ela registra no log do build o banco, o ID da branch Neon, as migrations e o total de palavras, e falha se faltar migration ou catálogo.

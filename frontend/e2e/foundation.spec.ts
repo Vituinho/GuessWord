@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("protected home redirects to the responsive login and registration pages", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page).toHaveTitle("GuessWord");
+  await expect(page).toHaveTitle("Entrar · GuessWord");
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("heading", { name: "Bem-vindo de volta" })).toBeVisible();
   await expect(page.getByLabel("E-mail")).toBeVisible();

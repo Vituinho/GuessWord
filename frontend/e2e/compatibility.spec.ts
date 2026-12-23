@@ -22,7 +22,7 @@ test("account, libraries, keyboard, exercise and progress", async ({ page, brows
     await page.goto("/login");
     await page.getByText("Esqueci minha senha").click();
     await expect(page.getByRole("heading", { name: "Recuperar senha" })).toBeVisible();
-    if (!process.env.RESEND_API_KEY) await expect(page.getByRole("main").getByRole("alert")).toContainText("indisponível");
+    if (!process.env.RESEND_API_KEY) await expect(page.getByRole("main").getByText("ainda não está disponível")).toBeVisible();
     await page.goto("/cadastro");
     await page.getByLabel("Nome", { exact: true }).fill("Teste");
     await page.getByLabel("E-mail").fill(email);
@@ -34,7 +34,8 @@ test("account, libraries, keyboard, exercise and progress", async ({ page, brows
     const [user] = await sql`select id from users where email=${email}`;
     await page.goto("/configuracoes");
     await page.getByLabel("Exercícios por dia").selectOption("10");
-    await expect(page.getByText("Meta salva na sua conta.")).toBeVisible();
+    // Saving and refreshing crosses the network to the database several times.
+    await expect(page.getByText("Meta salva na sua conta.")).toBeVisible({ timeout: 20_000 });
     const second = await browser.newContext({ baseURL });
     try {
       expect((await second.request.post("/api/auth/sign-in/email", { headers, data: { email, password } })).ok()).toBe(true);

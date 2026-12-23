@@ -5,16 +5,21 @@ import { STUDY_SESSION_SIZES, STUDY_SOURCES } from "../src/domain/learning/polic
 import { getKnownWordsRequired } from "../src/domain/vocabulary/levels";
 
 const localDatabase = "postgresql://postgres@127.0.0.1:55431/guessword_study_test";
-test.skip(process.env.GW_LOCAL_STUDY_TEST !== "1", "Requires the isolated local PostgreSQL study fixture");
+// Runs on the isolated development branch, or on a local PostgreSQL fixture when one is set up.
+const local = process.env.GW_LOCAL_STUDY_TEST === "1";
+test.skip(!local && process.env.GUESSWORD_NEON_INTEGRATION !== "1", "Requires the development branch or the local study database");
 
 async function fixture(request: APIRequestContext, baseURL: string) {
-  if (process.env.DATABASE_URL !== localDatabase) throw new Error("Expected the local study database");
-  const db = new Pool({ connectionString: localDatabase, max: 1 });
+  if (local && process.env.DATABASE_URL !== localDatabase) throw new Error("Expected the local study database");
+  const db = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
   const email = `gw-study-${randomUUID()}@example.com`;
   const options = { headers: { origin: baseURL, "x-forwarded-for": `198.19.${parseInt(email.slice(9, 11), 16)}.${parseInt(email.slice(11, 13), 16)}` } };
   try {
-    const { rows: [target] } = await db.query("select current_database() as name, (select count(*)::int from words) as words");
-    expect(target).toEqual({ name: "guessword_study_test", words: 1000 });
+    const { rows: [target] } = await db.query(`select current_database() as name, current_setting('neon.branch_id', true) as branch,
+      (select count(*)::int from words) as words`);
+    expect(target).toMatchObject(local
+      ? { name: "guessword_study_test", words: 1000 }
+      : { name: "neondb", branch: "br-holy-shape-b6jokil2", words: 1000 });
     const signup = await request.post("/api/auth/sign-up/email", {
       ...options, data: { email, name: "Prática local", password: randomUUID() },
     });
@@ -65,7 +70,7 @@ async function recordMisses(db: Pool, userId: string, ids: number[]) {
 
 for (const source of STUDY_SOURCES) {
   test(`${source} selects distinct eligible words for all five sizes`, async ({ request, baseURL }) => {
-    test.setTimeout(150_000);
+    test.setTimeout(local ? 150_000 : 400_000);
     const { db, id, options, close } = await fixture(request, baseURL!);
     try {
       const ids = await mixedWords(db);
@@ -196,13 +201,20 @@ test("the starter explains empty and short pools and keeps the selected source",
     await expect(page.locator(".gw-letter-slot").first()).toHaveText("z");
     await page.getByRole("button", { name: "Enviar resposta" }).click();
     await expect(page.getByText("Resposta incorreta.", { exact: true })).toBeVisible();
-    await page.clock.runFor(999);
+    // Touching the correction pauses the countdown, so retrying from memory has no deadline.
+    await page.clock.runFor(2_000);
+    await page.getByRole("button", { name: "Ocultar e praticar de memória" }).click();
+    await page.clock.runFor(20_000);
+    await page.getByRole("button", { name: "Voltar ao resultado" }).click();
+    await page.clock.runFor(20_000);
     await expect(page.locator(".gw-session-progress strong")).toHaveText("1 / 2");
-    await page.clock.runFor(1);
+    await page.getByRole("button", { name: "Próxima palavra" }).click();
     await expect(page.locator(".gw-session-progress strong")).toHaveText("2 / 2");
     await skip.click();
     await expect(page.getByText("Você escolheu “Não sei”.", { exact: true })).toBeVisible();
-    await page.clock.runFor(1000);
+    await page.clock.runFor(4_999);
+    await expect(page.getByRole("heading", { name: "Sessão concluída" })).toBeHidden();
+    await page.clock.runFor(1);
     await expect(page.getByRole("heading", { name: "Sessão concluída" })).toBeVisible();
     await expect(page.locator(".gw-feedback")).toContainText("2 / 2");
     await page.getByRole("button", { name: "Nova sessão" }).click();

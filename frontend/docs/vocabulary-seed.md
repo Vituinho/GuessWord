@@ -1,5 +1,7 @@
 # Seed oficial do vocabulário
 
+> Este guia descreve a base de 600 palavras. O banco de desenvolvimento já recebeu o catálogo de 1.000, sobre o qual `npm run db:seed` e o `--dry-run` são recusados. Para o catálogo atual, use as operações `--editorial-*` descritas em [Compatibilidade do catálogo de 1.000](catalog-1000-compatibility.md).
+
 `src/lib/vocabulary-data-v2.json` fornece os dados publicados no GuessWord 2.0. O JSON histórico fornece as identidades e o registro original de procedência, gravado em `words.source_record` nas inserções. O fluxo v2 lê o catálogo pelo PostgreSQL. A rota histórica `/legacy` e o Laravel legado continuam usando o arquivo original em seus fluxos próprios.
 
 ## Preparar e simular

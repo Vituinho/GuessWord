@@ -63,6 +63,7 @@ test("runs all five session sizes through the integrated Neon catalog", async ({
         } else {
           await page.getByRole("button", { name: "Não sei", exact: true }).click();
           await expect(page.getByText("Você escolheu “Não sei”.", { exact: false })).toBeVisible();
+          await page.getByRole("button", { name: /^(Próxima palavra|Ver resumo)$/ }).click();
         }
       }
       await expect(page.getByRole("heading", { name: "Sessão concluída" })).toBeVisible();
@@ -200,7 +201,8 @@ test("inline slots and automatic progression for all five session sizes", async 
         }
         expect(issued).toBe(word);
         expect(answers).toHaveLength(word);
-        await page.clock.runFor(999);
+        const delay = word === 1 || (word === 2 && withHints) ? 1_000 : 5_000;
+        await page.clock.runFor(delay - 1);
         expect(issued).toBe(word);
         await expect(page.locator(".gw-session-progress strong")).toHaveText(`${word} / ${size}`);
         await page.clock.runFor(1);

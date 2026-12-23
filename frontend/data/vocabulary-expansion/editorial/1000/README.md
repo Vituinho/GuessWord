@@ -1,6 +1,6 @@
 # Editorial milestone: 1,000 vocabulary headwords
 
-This offline release candidate contains exactly **1,000 vocabulary headwords**. The totals include the 600 published entries, all 90 previously prepared entries, 79 approvals from the first review, and 231 approvals from this review. The 2,000-per-level target remains a separate future milestone.
+This editorial release contains exactly **1,000 vocabulary headwords**. It was later applied to the development database (see [the integration notes](../../../../docs/catalog-1000-compatibility.md)). The totals include the 600 published entries, all 90 previously prepared entries, 79 approvals from the first review, and 231 approvals from this review. The 2,000-per-level target remains a separate future milestone.
 
 | CEFR level | New approvals this round | Complete editorial catalog |
 | --- | ---: | ---: |
@@ -18,13 +18,15 @@ The [A1](review-A1.jsonl), [A2](review-A2.jsonl), [B1](review-B1.jsonl), [B2](re
 
 All 90 prepared words were checked against their pinned source for the exact headword, grammatical class and level. Their content was reviewed for alignment among the sense, Portuguese gloss and example. Both original prepared batch files remain byte-identical. Their complete, source-attributed records are generated into the catalog with a separate cohort marker.
 
-The 600 existing entries retain their original keys in the output, and the underlying application catalog files remain byte-identical. Of the 600, 446 have a source-listed level in the editorial export and 154 have an explicit medium-confidence editorial estimate. The [legacy level decisions](legacy-levels.json) record decisions for words whose original word, class and level combination lacked exact support in the pinned profiles or EnglishCue. The export carries both the historical level and the reviewed level for every legacy word. The two differ in 313 records. For example, the scientific noun *atom* has an A2 source label and retains C2 as its historical level. No level changes have been applied to the running application or a database.
+The 600 existing entries retain their original keys in the output, and the underlying application catalog files remain byte-identical. Of the 600, 446 have a source-listed level in the editorial export and 154 have an explicit medium-confidence editorial estimate. The [legacy level decisions](legacy-levels.json) record decisions for words whose original word, class and level combination lacked exact support in the pinned profiles or EnglishCue. The export carries both the historical level and the reviewed level for every legacy word. The two differ in 313 records. For example, the scientific noun *atom* has an A2 source label and retains C2 as its historical level. The reviewed levels are applied in the development database.
 
 The legacy keys `columns`, `consoles` and `criteria` are preserved. Their editorial headwords are *column*, *console* and *criterion*, with singular glosses and definitions. The examples keep the original plural forms. Each lemma occupies one slot. The export carries the repository MIT notice for existing project text and verbatim copies no third-party reference-only annotations from the source catalog. Retain source-specific attribution and applicable share-alike notices when redistributing.
 
 The [additional dispositions](review-other-dispositions.jsonl) reject three regular inflections. Across both editorial rounds, the separate export contains 15 rejected entries and four entries marked for follow-up. The active candidate queues and the low-confidence quarantines stay outside the 1,000. Quarantine counts remain 1,221 for C1 and 4,671 for C2.
 
-The editorial pass is assisted and all approved text fields satisfy the structural checks. Estimates, especially at C1/C2, warrant an independent bilingual review before any future release. The local export is an editorial deliverable. Applying it later would require an explicit decision about how reviewed levels should relate to existing progression.
+The editorial pass is assisted and all approved text fields satisfy the structural checks. Estimates, especially at C1/C2, warrant an independent bilingual review before any future release. Applying it to any other database requires an explicit decision and a reviewed target.
+
+`example-translations.json` holds the Brazilian Portuguese translations of the 400 examples added after the published 600. They were written by AI and have not had a human review. The loader merges them into the entries and leaves `approved.jsonl`, and its checksum, unchanged.
 
 ## Reproduce locally
 

@@ -111,7 +111,7 @@ async function main() {
         `);
         return Object.fromEntries(tables.map((table, index) => [table, snapshot.rows[0].tables[index]]));
       };
-      if (editorial && changed.length && before.length !== prepareOfficialCatalog().length) {
+      if (editorial && changed.length && ![prepareOfficialCatalog().length, editorial.entries.length].includes(before.length)) {
         throw new Error(integrityError);
       }
       if ((rehearsal || applyEditorial) && changed.length) {
@@ -166,7 +166,10 @@ async function main() {
             word = excluded.word, level = excluded.level, definition = excluded.definition, definition_pt = excluded.definition_pt,
             example = excluded.example, example_translation = excluded.example_translation,
             part_of_speech = excluded.part_of_speech,
-            metadata = coalesce(words.metadata, '{}'::jsonb) || excluded.metadata, updated_at = now()
+            metadata = coalesce(words.metadata, '{}'::jsonb) || excluded.metadata
+              -- History uses the first application date to show the headword of older attempts.
+              || jsonb_strip_nulls(jsonb_build_object('editorialAppliedAt', words.metadata->'editorialAppliedAt')),
+            updated_at = now()
           returning id
         `);
         if (written.rows.length !== changed.length) throw new Error(integrityError);

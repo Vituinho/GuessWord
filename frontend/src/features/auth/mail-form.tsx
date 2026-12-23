@@ -13,7 +13,7 @@ export function MailForm({ mode, email, ready = true }: { mode: Mode; email?: st
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const finish = mode === "reset" || mode === "confirm";
-  if (!ready) return <Notice tone="error">Envio de e-mails indisponível. Tente novamente mais tarde.</Notice>;
+  if (!ready) return <p>A recuperação de senha por e-mail ainda não está disponível.</p>;
   if (finish && success) return <Notice tone="success">{success}</Notice>;
   return <form className="gw-form" aria-busy={pending} onSubmit={async event => {
     event.preventDefault();

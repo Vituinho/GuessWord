@@ -33,12 +33,18 @@ const record = z.object({
 export const editorialVersion = "guessword-editorial-1000";
 const expectedHash = "375b94962f8107f982466a9532d4aa168339182c3c45717329ba9b3251d72e37";
 
+// Portuguese translations of the examples added after the 600 published entries. They are kept
+// apart from the approved file, whose checksum records the reviewed editorial round.
+const translationsPath = "data/vocabulary-expansion/editorial/1000/example-translations.json";
+
 export function loadEditorialCatalog() {
   const file = readFileSync("data/vocabulary-expansion/editorial/1000/approved.jsonl", "utf8").replaceAll("\r\n", "\n");
   if (createHash("sha256").update(file).digest("hex") !== expectedHash) {
     throw new Error("Editorial catalog checksum differs.");
   }
   const approved = file.trim().split("\n").map(line => record.parse(JSON.parse(line)));
+  const translationFile = readFileSync(translationsPath, "utf8").replaceAll("\r\n", "\n");
+  const translations = z.record(z.string(), text).parse(JSON.parse(translationFile));
   const legacy = new Map(prepareOfficialCatalog().map(entry => [entry.word_key, entry]));
   const keys = new Set<string>();
   const headwords = new Set<string>();
@@ -68,7 +74,7 @@ export function loadEditorialCatalog() {
       definition: row.definition,
       definition_pt: row.meaning_pt_br,
       example: row.example,
-      example_translation: old?.example_translation ?? null,
+      example_translation: old?.example_translation ?? translations[row.word_key] ?? null,
       part_of_speech: row.pos,
       source_record: old?.source_record ?? row,
       content: {
@@ -86,8 +92,10 @@ export function loadEditorialCatalog() {
   });
   if (entries.length !== 1000 || estimates !== 167 || reclassified !== 313 ||
       Object.values(counts).join(",") !== "254,183,167,166,135,95" ||
-      [...legacy.keys()].some(k => !keys.has(k))) {
+      [...legacy.keys()].some(k => !keys.has(k)) ||
+      entries.some(entry => !entry.example_translation) ||
+      Object.keys(translations).some(key => !keys.has(key) || legacy.has(key))) {
     throw new Error("Unexpected editorial catalog totals.");
   }
-  return { entries, counts, estimates, reclassified, hash: expectedHash };
+  return { entries, counts, estimates, reclassified, hash: createHash("sha256").update(file + translationFile).digest("hex") };
 }
