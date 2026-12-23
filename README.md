@@ -140,6 +140,16 @@ npm run test:e2e -- --workers=1
 
 Os testes conferem o ID da branch antes de escrever e apagam somente as contas temporárias que criaram. O Better Auth limita cadastros e logins por minuto no banco; se um teste receber 429, aguarde um minuto e rode de novo.
 
+### Verificar as contas em um deploy
+
+`scripts/smoke-account.mjs` cria uma conta sintética, testa cadastro, login, sessão, troca de senha e exclusão, confere no banco de desenvolvimento que nada restou e informa cada resultado. Ele recusa o endereço de produção. A partir de `frontend/`, com o CLI da Vercel autenticado para Previews:
+
+```powershell
+node --env-file=.env.local scripts/smoke-account.mjs <url-do-deploy>
+```
+
+Com `--somente-publico`, roda apenas as verificações que não usam conta.
+
 ## Publicar um Preview
 
 Um push na branch `feat/guessword-v2-foundation` gera um Preview no projeto Vercel `guessword` (raiz `frontend/`, Node 24.x). Hoje o Preview usa a mesma branch Neon do desenvolvimento, separada da produção. Antes do push:
