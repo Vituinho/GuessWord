@@ -4,6 +4,8 @@ A implantação usa o projeto Vercel `guessword` (time `vituinhos-projects`), vi
 
 Em 23 de dezembro de 2026, o Preview tinha `DATABASE_URL`, `BETTER_AUTH_URL` e `BETTER_AUTH_SECRET` próprios do escopo. Não havia variáveis de Google ou Resend, nem variáveis de banco para Produção. O log do build mostrou que o `DATABASE_URL` do Preview aponta para a mesma branch Neon do desenvolvimento (`br-holy-shape-b6jokil2`): dados de teste locais e do Preview se misturam, e uma branch exclusiva ainda é recomendada.
 
+As três variáveis estão restritas à branch `feat/guessword-v2-foundation`. O Preview de qualquer outra branch para na checagem do banco (`DATABASE_URL is not configured`) até que as variáveis sejam liberadas para ela no painel da Vercel.
+
 Um deploy feito pela linha de comando deixou o endereço estável fixado manualmente. Depois de cada push, confira qual build ele serve e, se necessário, use `vercel alias set <url-do-deploy> <endereço-estável>`.
 
 ## Projeto existente
