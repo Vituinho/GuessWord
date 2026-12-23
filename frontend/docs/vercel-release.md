@@ -2,7 +2,9 @@
 
 A implantação usa o projeto Vercel `guessword` (time `vituinhos-projects`), vinculado a `Vituinho/GuessWord`, e preserva `https://guessword-pi.vercel.app`, que serve a V1. A branch do Preview é `feat/guessword-v2-foundation`, com endereço estável `https://guessword-git-feat-guessword-v2-foundation-vituinhos-projects.vercel.app`. O Preview usa proteção de deployment da Vercel: entre com uma conta do time ou use `vercel curl`.
 
-Em 23 de dezembro de 2026, o Preview tinha `DATABASE_URL`, `BETTER_AUTH_URL` e `BETTER_AUTH_SECRET` próprios do escopo. Não havia variáveis de Google ou Resend, nem variáveis de banco para Produção.
+Em 23 de dezembro de 2026, o Preview tinha `DATABASE_URL`, `BETTER_AUTH_URL` e `BETTER_AUTH_SECRET` próprios do escopo. Não havia variáveis de Google ou Resend, nem variáveis de banco para Produção. O log do build mostrou que o `DATABASE_URL` do Preview aponta para a mesma branch Neon do desenvolvimento (`br-holy-shape-b6jokil2`): dados de teste locais e do Preview se misturam, e uma branch exclusiva ainda é recomendada.
+
+Um deploy feito pela linha de comando deixou o endereço estável fixado manualmente. Depois de cada push, confira qual build ele serve e, se necessário, use `vercel alias set <url-do-deploy> <endereço-estável>`.
 
 ## Projeto existente
 

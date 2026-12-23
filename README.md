@@ -141,11 +141,12 @@ Os testes conferem o ID da branch antes de escrever e apagam somente as contas t
 
 ## Publicar um Preview
 
-Um push na branch `feat/guessword-v2-foundation` gera um Preview no projeto Vercel `guessword` (raiz `frontend/`, Node 24.x). Antes do push:
+Um push na branch `feat/guessword-v2-foundation` gera um Preview no projeto Vercel `guessword` (raiz `frontend/`, Node 24.x). Hoje o Preview usa a mesma branch Neon do desenvolvimento, separada da produção. Antes do push:
 
 1. Rode lint, typecheck, testes e build.
 2. Confirme que o banco do Preview é separado da produção e já recebeu as migrations novas e o catálogo. O build na Vercel roda `scripts/check-deploy-database.mjs`, que registra no log a branch Neon usada e interrompe o deploy se faltar migration ou o catálogo estiver vazio.
-3. Depois do deploy, confira `/api/health`, cadastro, login, um exercício e a persistência do progresso no Preview.
+3. Depois do deploy, confira se o endereço estável já serve o build novo. Se ainda servir o anterior, aponte-o com `vercel alias set <url-do-deploy> <endereço-estável>`.
+4. Confira `/api/health`, cadastro, login, um exercício e a persistência do progresso no Preview.
 
 [Procedimento de Preview e produção](frontend/docs/vercel-release.md)
 
