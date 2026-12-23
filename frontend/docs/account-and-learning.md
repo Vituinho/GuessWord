@@ -32,9 +32,9 @@ As duas operações ficam em /configuracoes e usam os endpoints do Better Auth, 
 | Progresso, favoritos e níveis (`user_word_progress`, `user_level_progress`) | Cascade |
 | Desafios e tentativas (`study_sessions`, `study_attempts`) | Cascade |
 | Listas e itens (`vocabulary_lists`, `vocabulary_list_items`) | Cascade |
-| Pedidos pendentes de redefinição de senha (`verifications`) | Imediatamente antes da transação |
+| Pedidos pendentes de redefinição de senha (`verifications`) | Na mesma transação |
 
-Uma falha no meio desfaz a transação e a conta permanece. Só os pedidos de redefinição pendentes já terão sido apagados, e podem ser solicitados de novo. O catálogo de palavras não é tocado. Um teste confere que toda tabela com `user_id` tem chave estrangeira em cascade; uma tabela nova com dados de usuário precisa seguir essa regra.
+Uma falha no meio desfaz a transação inteira: a conta, os dados e os pedidos de redefinição permanecem. O catálogo de palavras não é tocado. Um teste confere que toda tabela com `user_id` tem chave estrangeira em cascade; uma tabela nova com dados de usuário precisa seguir essa regra.
 
 ### Proteções e limites
 

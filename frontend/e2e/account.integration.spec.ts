@@ -237,8 +237,8 @@ test("deleting an account removes all of its data and nothing else", async ({ br
       await lock.query("rollback");
       lock.release();
     }
-    // Pending e-mail tokens are dropped before the transaction; everything else survives the failure.
-    expect(await owned(db, owner.id)).toEqual({ ...started, verifications: 0 });
+    // The whole deletion is one transaction, pending password reset requests included.
+    expect(await owned(db, owner.id)).toEqual(started);
     expect((await owner.session())?.user.id).toBe(owner.id);
 
     // A new device: the refusals above used up this address's attempts for the minute.

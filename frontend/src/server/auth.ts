@@ -2,10 +2,9 @@ import { deliver, mailReady } from "./mail";
 import { z } from "zod";
 import "server-only";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
-import { betterAuth } from "better-auth";
-import { eq } from "drizzle-orm";
+import { betterAuth, getCurrentAdapter } from "better-auth";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/domain/account/password";
-import { authSchema, verifications } from "@/server/db/schema";
+import { authSchema } from "@/server/db/schema";
 import { db } from "@/server/db";
 import { trustedOrigins } from "./auth/origins";
 import { accountGuard } from "./auth/account-guard";
@@ -47,15 +46,21 @@ export const auth = betterAuth({
     sendVerificationEmail: mailReady ? ({ user, token }) => deliver(user.email, token, false) : undefined,
   },
   hooks: { before: accountGuard },
-  user: {
-    deleteUser: {
-      enabled: true,
-      // Sessions, accounts and study data follow the user row through foreign keys, in one
-      // transaction. Verification rows only carry the user id as a value, so they go first.
-      beforeDelete: async user => {
-        await db.delete(verifications).where(eq(verifications.value, user.id));
+  databaseHooks: {
+    user: {
+      delete: {
+        // Sessions, accounts and study data follow the user row. Verification rows only carry the
+        // user id as a value, so they are removed here, inside the same deletion transaction.
+        before: async (user, context) => {
+          if (!context) throw new Error("Account deletion needs a request context.");
+          const adapter = await getCurrentAdapter(context.context.adapter);
+          await adapter.deleteMany({ model: "verification", where: [{ field: "value", value: user.id }] });
+        },
       },
     },
+  },
+  user: {
+    deleteUser: { enabled: true },
     additionalFields: {
       dailyGoal: {
         type: "number", required: false, defaultValue: 0,
