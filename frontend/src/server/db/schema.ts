@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { CEFR_LEVELS } from "@/domain/vocabulary/levels";
+import type { StudySource } from "@/domain/learning/policy";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
@@ -149,6 +150,10 @@ export const studySessions = pgTable("study_sessions", {
   level: cefrLevel("level").notNull(),
   mode: studyMode("mode").notNull(),
   queue: studyQueue("queue").notNull(),
+  batchId: uuid("batch_id"),
+  batchPosition: integer("batch_position"),
+  batchSize: integer("batch_size"),
+  practiceSource: text("practice_source").$type<StudySource>(),
   startedAt: instant("started_at").notNull(),
   expiresAt: instant("expires_at").notNull(),
   secondHintAt: instant("second_hint_at"),
@@ -157,6 +162,15 @@ export const studySessions = pgTable("study_sessions", {
 }, (table) => [
   index("study_sessions_user_started_idx").on(table.userId, table.startedAt),
   index("study_sessions_expiration_idx").on(table.expiresAt),
+  uniqueIndex("study_sessions_batch_position_unique").on(table.userId, table.batchId, table.batchPosition),
+  uniqueIndex("study_sessions_batch_word_unique").on(table.userId, table.batchId, table.wordId),
+  check("study_sessions_batch_check", sql`
+    (${table.batchId} is null and ${table.batchPosition} is null and ${table.batchSize} is null and ${table.practiceSource} is null)
+    or (${table.batchId} is not null and ${table.batchPosition} is not null and ${table.batchSize} is not null and ${table.practiceSource} is not null
+      and ${table.batchPosition} between 1 and ${table.batchSize} and ${table.batchSize} between 1 and 50
+      and ${table.practiceSource} in ('current_level','known_words','missed_words')
+      and (${table.queue} = 'current_level' or ${table.practiceSource} = 'current_level'))
+  `),
 ]);
 
 export const studyAttempts = pgTable("study_attempts", {

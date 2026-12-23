@@ -86,6 +86,10 @@ export type ChallengeWord = {
 
 export type ChallengeMode = "typed_with_hints" | "typed_without_hints";
 export type StudyQueue = "current_level" | "due_reviews";
+export const STUDY_SOURCES = ["current_level", "known_words", "missed_words"] as const;
+export const STUDY_SESSION_SIZES = [5, 10, 20, 30, 50] as const;
+export type StudySource = typeof STUDY_SOURCES[number];
+export type StudySessionSize = typeof STUDY_SESSION_SIZES[number];
 
 export type PublicChallenge = {
   challengeId: string;
@@ -95,6 +99,7 @@ export type PublicChallenge = {
   startedAt: string;
   expiresAt: string;
   timerSeconds: number;
+  batch?: { size: number; position: number; source: StudySource };
   prompt?: {
     definitionPt: string | null;
     wordLength: number;

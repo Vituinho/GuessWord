@@ -1,0 +1,782 @@
+[
+  {
+    "word": "answer",
+    "level": "A1",
+    "part_of_speech": "noun",
+    "definition": "A reply to a question.",
+    "definition_pt": "resposta",
+    "example": "I know the answer to that question.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "arm",
+    "level": "A1",
+    "part_of_speech": "noun",
+    "definition": "The part of the body from the shoulder to the hand.",
+    "definition_pt": "braço",
+    "example": "She carried the baby in one arm.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "ask",
+    "level": "A1",
+    "part_of_speech": "verb",
+    "definition": "To say or write a question to someone.",
+    "definition_pt": "perguntar",
+    "example": "Please ask your teacher if you need help.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "back",
+    "level": "A1",
+    "part_of_speech": "noun",
+    "definition": "The rear part of the body from the shoulders to the waist.",
+    "definition_pt": "costas",
+    "example": "My back hurts after a long day at work.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "bad",
+    "level": "A1",
+    "part_of_speech": "adjective",
+    "definition": "Unpleasant or of poor quality.",
+    "definition_pt": "ruim",
+    "example": "We stayed home because the weather was bad.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "band",
+    "level": "A1",
+    "part_of_speech": "noun",
+    "definition": "A group of people who play music together.",
+    "definition_pt": "banda",
+    "example": "My brother plays drums in a band.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "baseball",
+    "level": "A1",
+    "part_of_speech": "noun",
+    "definition": "A sport in which players hit a ball with a bat and run between bases.",
+    "definition_pt": "beisebol",
+    "example": "We played baseball in the park on Sunday.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "bear",
+    "level": "A1",
+    "part_of_speech": "noun",
+    "definition": "A large wild animal with thick fur and strong claws.",
+    "definition_pt": "urso",
+    "example": "We saw a bear near the river.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "begin",
+    "level": "A1",
+    "part_of_speech": "verb",
+    "definition": "To start doing or happening.",
+    "definition_pt": "começar; iniciar",
+    "example": "The lessons begin at nine.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "believe",
+    "level": "A1",
+    "part_of_speech": "verb",
+    "definition": "To think that someone is telling the truth or that something is true.",
+    "definition_pt": "acreditar",
+    "example": "I believe you, but I need to check the address.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "air",
+    "level": "A2",
+    "part_of_speech": "noun",
+    "definition": "The mixture of gases that we breathe.",
+    "definition_pt": "ar",
+    "example": "Open the window to let in some fresh air.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "allow",
+    "level": "A2",
+    "part_of_speech": "verb",
+    "definition": "To give someone permission to do something.",
+    "definition_pt": "permitir",
+    "example": "The museum does not allow visitors to touch the paintings.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "alone",
+    "level": "A2",
+    "part_of_speech": "adjective",
+    "definition": "Without other people present.",
+    "definition_pt": "sozinho; só",
+    "example": "I was alone in the office on Friday afternoon.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "ambition",
+    "level": "A2",
+    "part_of_speech": "noun",
+    "definition": "A strong desire to achieve something.",
+    "definition_pt": "ambição; aspiração",
+    "example": "His ambition is to open a restaurant.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "ancient",
+    "level": "A2",
+    "part_of_speech": "adjective",
+    "definition": "From a very long time ago.",
+    "definition_pt": "antigo; da Antiguidade",
+    "example": "They found an ancient coin near the road.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "anxious",
+    "level": "A2",
+    "part_of_speech": "adjective",
+    "definition": "Worried or nervous about what might happen.",
+    "definition_pt": "ansioso; preocupado",
+    "example": "She felt anxious before her first job interview.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "anywhere",
+    "level": "A2",
+    "part_of_speech": "adverb",
+    "definition": "In or to any place.",
+    "definition_pt": "em qualquer lugar; para qualquer lugar",
+    "example": "You can sit anywhere in this room.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "appear",
+    "level": "A2",
+    "part_of_speech": "verb",
+    "definition": "To become visible or come into view.",
+    "definition_pt": "aparecer; surgir",
+    "example": "Stars began to appear as the sky grew darker.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "appointment",
+    "level": "A2",
+    "part_of_speech": "noun",
+    "definition": "An arrangement to meet someone at a particular time.",
+    "definition_pt": "compromisso marcado; consulta marcada",
+    "example": "I have a dentist appointment at three.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "argument",
+    "level": "A2",
+    "part_of_speech": "noun",
+    "definition": "An angry disagreement between people.",
+    "definition_pt": "discussão; desentendimento",
+    "example": "They had an argument about who should pay.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "achievement",
+    "level": "B1",
+    "part_of_speech": "noun",
+    "definition": "Something good that someone succeeds in doing through effort.",
+    "definition_pt": "conquista; realização",
+    "example": "Passing the exam was a major achievement for her.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "administration",
+    "level": "B1",
+    "part_of_speech": "noun",
+    "definition": "The work of organizing and managing an organization.",
+    "definition_pt": "administração; gestão",
+    "example": "She is in charge of the school's administration.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "admiration",
+    "level": "B1",
+    "part_of_speech": "noun",
+    "definition": "Respect or approval for someone or something.",
+    "definition_pt": "admiração",
+    "example": "I have great admiration for nurses who work night shifts.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "admission",
+    "level": "B1",
+    "part_of_speech": "noun",
+    "definition": "Permission to enter a place or join an organization.",
+    "definition_pt": "admissão; permissão de entrada",
+    "example": "Admission to the museum is free on Sundays.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "advertise",
+    "level": "B1",
+    "part_of_speech": "verb",
+    "definition": "To tell the public about a product, service, or opportunity.",
+    "definition_pt": "anunciar; divulgar",
+    "example": "Small businesses often advertise on social media.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "affection",
+    "level": "B1",
+    "part_of_speech": "noun",
+    "definition": "A warm feeling of liking or caring for someone.",
+    "definition_pt": "carinho; afeto",
+    "example": "The twins showed great affection for their grandmother.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "afford",
+    "level": "B1",
+    "part_of_speech": "verb",
+    "definition": "To have enough money to buy or do something.",
+    "definition_pt": "ter condições de pagar",
+    "example": "We cannot afford a bigger apartment right now.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "agreement",
+    "level": "B1",
+    "part_of_speech": "noun",
+    "definition": "A decision or arrangement accepted by two or more people.",
+    "definition_pt": "acordo",
+    "example": "We reached an agreement after two hours of discussion.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "agricultural",
+    "level": "B1",
+    "part_of_speech": "adjective",
+    "definition": "Connected with farming.",
+    "definition_pt": "agrícola",
+    "example": "Many families in the area depend on agricultural work.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "aloud",
+    "level": "B1",
+    "part_of_speech": "adverb",
+    "definition": "In a voice that can be heard.",
+    "definition_pt": "em voz alta",
+    "example": "Please read the first paragraph aloud.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "admirable",
+    "level": "B2",
+    "part_of_speech": "adjective",
+    "definition": "Deserving respect or approval.",
+    "definition_pt": "admirável",
+    "example": "It was admirable that she admitted her mistake in front of the team.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "advent",
+    "level": "B2",
+    "part_of_speech": "noun",
+    "definition": "The arrival or beginning of something significant.",
+    "definition_pt": "advento; surgimento",
+    "example": "The advent of cheap video calls changed how we work.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "ally",
+    "level": "B2",
+    "part_of_speech": "noun",
+    "definition": "A person or group that supports another in a shared effort.",
+    "definition_pt": "aliado",
+    "example": "The local library became an ally in the literacy campaign.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "alphabetical",
+    "level": "B2",
+    "part_of_speech": "adjective",
+    "definition": "Arranged in the order of the letters of the alphabet.",
+    "definition_pt": "alfabético",
+    "example": "The names are listed in alphabetical order.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "alternatively",
+    "level": "B2",
+    "part_of_speech": "adverb",
+    "definition": "Used to introduce another possibility or choice.",
+    "definition_pt": "como alternativa",
+    "example": "You can pick up the parcel today. Alternatively, we can deliver it tomorrow.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "ambassador",
+    "level": "B2",
+    "part_of_speech": "noun",
+    "definition": "An official representative of a country in another country.",
+    "definition_pt": "embaixador",
+    "example": "The ambassador met with local officials on Monday.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "ample",
+    "level": "B2",
+    "part_of_speech": "adjective",
+    "definition": "More than enough for what is needed.",
+    "definition_pt": "amplo; mais que suficiente",
+    "example": "The schedule leaves ample time for questions.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "anonymous",
+    "level": "B2",
+    "part_of_speech": "adjective",
+    "definition": "With the person's name or identity unknown.",
+    "definition_pt": "anônimo",
+    "example": "The charity received an anonymous donation.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "approximate",
+    "level": "B2",
+    "part_of_speech": "adjective",
+    "definition": "Close to the real figure, but not exact.",
+    "definition_pt": "aproximado",
+    "example": "Can you give me an approximate cost for the repair?",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "attentive",
+    "level": "B2",
+    "part_of_speech": "adjective",
+    "definition": "Paying close attention to what someone says or needs.",
+    "definition_pt": "atento; atencioso",
+    "example": "The nurse was attentive to the patient's concerns.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "bloom",
+    "level": "C1",
+    "part_of_speech": "verb",
+    "definition": "To produce flowers or open as a flower.",
+    "definition_pt": "florescer",
+    "example": "The roses usually bloom in early spring.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "brief",
+    "level": "C1",
+    "part_of_speech": "verb",
+    "definition": "To give someone the information needed to do a task.",
+    "definition_pt": "instruir; informar previamente",
+    "example": "The director will brief the team before the meeting.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "bureaucratic",
+    "level": "C1",
+    "part_of_speech": "adjective",
+    "definition": "Involving many administrative rules and procedures.",
+    "definition_pt": "burocrático",
+    "example": "A bureaucratic approval process delayed the grant for months.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "bypass",
+    "level": "C1",
+    "part_of_speech": "verb",
+    "definition": "To avoid an established route, step, or procedure.",
+    "definition_pt": "contornar; evitar",
+    "example": "The new payment system allows customers to bypass the queue.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "candid",
+    "level": "C1",
+    "part_of_speech": "adjective",
+    "definition": "Honest and direct, especially about a difficult subject.",
+    "definition_pt": "franco; sincero",
+    "example": "She gave a candid account of what went wrong during the launch.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "ceaseless",
+    "level": "C1",
+    "part_of_speech": "adjective",
+    "definition": "Continuing without stopping.",
+    "definition_pt": "incessante",
+    "example": "The ceaseless noise from the building site made it hard to concentrate.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "cessation",
+    "level": "C1",
+    "part_of_speech": "noun",
+    "definition": "The stopping or ending of an activity.",
+    "definition_pt": "cessação; interrupção",
+    "example": "The agreement called for an immediate cessation of hostilities.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "collaboration",
+    "level": "C1",
+    "part_of_speech": "noun",
+    "definition": "The act of working together toward a shared goal.",
+    "definition_pt": "colaboração",
+    "example": "The exhibition grew out of a collaboration between two museums.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "commend",
+    "level": "C1",
+    "part_of_speech": "verb",
+    "definition": "To praise someone or something formally or publicly.",
+    "definition_pt": "elogiar; louvar",
+    "example": "I commend the volunteers for their work during the floods.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "compel",
+    "level": "C1",
+    "part_of_speech": "verb",
+    "definition": "To force or strongly oblige someone to do something.",
+    "definition_pt": "obrigar; forçar",
+    "example": "The court may compel the company to release the documents.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "autonomous",
+    "level": "C2",
+    "part_of_speech": "adjective",
+    "definition": "Able to act or make decisions independently.",
+    "definition_pt": "autônomo",
+    "example": "The university remained autonomous despite receiving public funding.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "calamity",
+    "level": "C2",
+    "part_of_speech": "noun",
+    "definition": "A disastrous event that causes great harm or distress.",
+    "definition_pt": "calamidade; catástrofe",
+    "example": "The crop failure became an economic calamity for the region.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "callous",
+    "level": "C2",
+    "part_of_speech": "adjective",
+    "definition": "Showing a lack of concern for other people's suffering.",
+    "definition_pt": "insensível; cruel",
+    "example": "His callous response to the layoffs angered the staff.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "circumnavigation",
+    "level": "C2",
+    "part_of_speech": "noun",
+    "definition": "A journey all the way around a place, especially the Earth.",
+    "definition_pt": "circum-navegação",
+    "example": "The crew documented every stage of their circumnavigation of the globe.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "cloistered",
+    "level": "C2",
+    "part_of_speech": "adjective",
+    "definition": "Secluded or shut off from ordinary social life.",
+    "definition_pt": "recluso; isolado",
+    "example": "He spent his childhood in a cloistered world of private tutors.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "colloquial",
+    "level": "C2",
+    "part_of_speech": "adjective",
+    "definition": "Characteristic of ordinary informal conversation.",
+    "definition_pt": "coloquial",
+    "example": "The translator kept the narrator's colloquial tone.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "demystify",
+    "level": "C2",
+    "part_of_speech": "verb",
+    "definition": "To make something difficult or mysterious easier to understand.",
+    "definition_pt": "desmistificar",
+    "example": "The workshop aims to demystify the process of applying for a grant.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "deprivation",
+    "level": "C2",
+    "part_of_speech": "noun",
+    "definition": "The state of lacking something necessary for well-being.",
+    "definition_pt": "privação",
+    "example": "Even mild sleep deprivation can make it harder to concentrate.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "derelict",
+    "level": "C2",
+    "part_of_speech": "adjective",
+    "definition": "Abandoned and in poor condition.",
+    "definition_pt": "abandonado; em ruínas",
+    "example": "The council turned a derelict warehouse into a public market.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "disparaging",
+    "level": "C2",
+    "part_of_speech": "adjective",
+    "definition": "Expressing a low opinion of someone or something.",
+    "definition_pt": "depreciativo; desdenhoso",
+    "example": "The report drew criticism for its disparaging remarks about rural schools.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C2",
+      "confidence": "source-listed"
+    }
+  }
+]

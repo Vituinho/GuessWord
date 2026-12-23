@@ -27,7 +27,11 @@ test("private analytics match recorded history across periods and filters", asyn
       expect(signup.status()).toBe(200);
     }
     const { rows: [owner] } = await pool.query("select id from users where email=$1", [emails[0]]);
-    const { rows: [first, old] } = await pool.query("select id,word from words where level='A1' order by id limit 2");
+    const { rows: [first] } = await pool.query("select id,word from words where level='A1' order by id limit 1");
+    const { rows: [old] } = await pool.query(
+      "select id,word,metadata->'curation'->>'historicalLevel' as historical from words where id<>$1 and level='A1' and metadata->'curation'->>'historicalLevel'='A2' order by id limit 1",
+      [first.id],
+    );
     const { rows: [a1] } = await pool.query("select count(*)::int as total from words where level='A1'");
     const { rows: [days] } = await pool.query(`
       select to_char((now() at time zone 'America/Sao_Paulo')::date-3,'DD/MM/YYYY') as recent,
@@ -41,13 +45,15 @@ test("private analytics match recorded history across periods and filters", asyn
         from generate_series(1,22) i
       ), challenges as (
         insert into study_sessions(id,user_id,word_id,level,mode,queue,started_at,expires_at,submitted_at)
-        select id,$1,word_id,'A1','typed_with_hints',case when i=22 then 'due_reviews'::study_queue else 'current_level'::study_queue end, at - interval '5 seconds',at+interval '15 seconds',at from seed
+        select id,$1,word_id,case when i=22 then $4::cefr_level else 'A1'::cefr_level end,'typed_with_hints',
+          case when i=22 then 'due_reviews'::study_queue else 'current_level'::study_queue end,
+          at - interval '5 seconds',at+interval '15 seconds',at from seed
         returning id
       )
       insert into study_attempts(session_id,user_id,word_id,answer,correct,seconds_spent,mode,created_at)
       select seed.id,$1,word_id,case when i=22 then 'isolated-analytics-answer' else 'answer' end,
         i not in (1,22),5,'typed_with_hints',at from seed join challenges using(id)
-    `, [owner.id, first.id, old.id]);
+    `, [owner.id, first.id, old.id, old.historical]);
     await pool.query(`
       insert into user_word_progress(user_id,word_id,attempts,correct_attempts,incorrect_attempts,consecutive_correct,last_answered_at,next_review_at)
       select $1, word_id,count(*)::int,count(*) filter(where correct)::int,count(*) filter(where not correct)::int,
@@ -60,19 +66,20 @@ test("private analytics match recorded history across periods and filters", asyn
       with list as (insert into vocabulary_lists(user_id,name) values ($1,'Private catalog fixture') returning id)
       insert into vocabulary_list_items(list_id,word_id) select id,$2 from list
     `, [owner.id, first.id]);
-    const { stdout } = await promisify(execFile)(process.execPath, ["--import", "tsx", "src/server/db/seed.ts"], { timeout: 45_000 });
+    const { stdout } = await promisify(execFile)(process.execPath, [
+      "--import", "tsx", "src/server/db/seed.ts", "--editorial-verify",
+    ], { timeout: 45_000 });
     const publication = JSON.parse(stdout);
-    expect(publication).toMatchObject({ inserted: 0, updated: 0, unchanged: 600, integrityPreserved: true });
+    expect(publication).toMatchObject({ plannedInserts: 0, plannedUpdates: 0, unchanged: 1000, verified: 1000 });
     expect(publication.before.favorites).toBeGreaterThan(0);
     for (const table of ["study_sessions", "study_attempts", "user_word_progress", "user_level_progress", "vocabulary_lists", "vocabulary_list_items"]) {
       expect(publication.before.tables[table][0], table).toBeGreaterThan(0);
     }
-    expect(publication.after.rowFingerprint).toBe(publication.before.rowFingerprint);
 
     await page.goto("/");
     const dashboard = page.getByRole("region", { name: "Progresso geral" });
     await expect(dashboard.getByText("22", { exact: true })).toBeVisible();
-    await expect(dashboard.getByText("1 de 600", { exact: true })).toBeVisible();
+    await expect(dashboard.getByText(`1 de ${publication.verified}`, { exact: true })).toBeVisible();
     await dashboard.getByText("Progresso por nível", { exact: true }).click();
     await expect(dashboard.getByRole("row", { name: /^A1 1 de/ })).toContainText("Atual");
     await expect(page.getByRole("region", { name: "Minhas listas" }).getByRole("link", { name: "Private catalog fixture" })).toBeVisible();
@@ -104,7 +111,7 @@ test("private analytics match recorded history across periods and filters", asyn
     await history.getByLabel("Buscar no histórico").fill(old.word);
     await history.getByLabel("Modalidade").selectOption("review");
     await history.getByLabel("Resultado").selectOption("incorrect");
-    await history.getByLabel("Nível").selectOption("A1");
+    await history.getByLabel("Nível").selectOption(old.historical);
     await history.getByRole("button", { name: "Filtrar histórico" }).click();
     await expect(history.locator("tbody tr")).toHaveCount(1);
     await expect(history.getByText("isolated-analytics-answer")).toBeVisible();

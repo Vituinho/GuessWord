@@ -3,11 +3,14 @@ import {
   and,
   asc,
   count,
+  desc,
   eq,
   gte,
   isNull,
+  isNotNull,
   lte,
   lt,
+  notExists,
   or,
   sql,
 } from "drizzle-orm";
@@ -24,10 +27,12 @@ import {
   isAnswerCorrect,
   KNOWN_AFTER_CONSECUTIVE_CORRECT,
   STUDY_TIMER_SECONDS,
+  STUDY_SOURCES,
   updateReviewSchedule,
   type ChallengeMode,
   type PublicChallenge,
   type StudyQueue,
+  type StudySource,
 } from "@/domain/learning/policy";
 import { withDbTransaction } from "@/server/db";
 import {
@@ -67,93 +72,119 @@ export type AttemptFeedback = {
   currentLevel: CefrLevel | null;
 };
 
+export type StudyBatchRequest = { id: string; position: number; size: number; source: StudySource };
+
+function eligibleWords(
+  tx: StudyTransaction, userId: string, queue: StudyQueue, source: StudySource, level: CefrLevel | null,
+  now: Date, batchId?: string,
+) {
+  const misses = tx.select({
+    wordId: studyAttempts.wordId,
+    lastMiss: sql<Date>`max(${studyAttempts.createdAt}) filter (where not ${studyAttempts.correct} or ${studyAttempts.timedOut})`.as("last_miss"),
+    lastPractice: sql<Date>`max(${studyAttempts.createdAt}) filter (where ${studySessions.practiceSource} = 'missed_words')`.as("last_practice"),
+  }).from(studyAttempts).innerJoin(studySessions, eq(studyAttempts.sessionId, studySessions.id))
+    .where(eq(studyAttempts.userId, userId)).groupBy(studyAttempts.wordId).as("misses");
+
+  const predicate = queue === "due_reviews" ? lte(userWordProgress.nextReviewAt, now)
+    : source === "known_words" ? gte(userWordProgress.consecutiveCorrect, KNOWN_AFTER_CONSECUTIVE_CORRECT)
+    : source === "missed_words" ? isNotNull(misses.lastMiss)
+    : level ? and(eq(words.level, level), or(isNull(userWordProgress.userId),
+      lt(userWordProgress.consecutiveCorrect, KNOWN_AFTER_CONSECUTIVE_CORRECT))) : sql`false`;
+
+  const previous = batchId ? tx.select({ id: studySessions.id }).from(studySessions).where(and(
+    eq(studySessions.batchId, batchId), eq(studySessions.userId, userId), eq(studySessions.wordId, words.id),
+  )) : undefined;
+  const order = queue === "due_reviews" ? [asc(userWordProgress.nextReviewAt), asc(words.id)]
+    : source === "missed_words" ? [
+      sql`case when ${misses.lastPractice} is null or ${misses.lastMiss} > ${misses.lastPractice} then 0 else 1 end`,
+      sql`case when ${misses.lastMiss} <= ${misses.lastPractice} then ${misses.lastPractice} end asc nulls first`,
+      desc(misses.lastMiss), asc(words.id),
+    ] : source === "known_words" ? [sql`random()`] : [
+      sql`case when ${userWordProgress.nextReviewAt} <= ${now.toISOString()}::timestamptz then 0 else 1 end`,
+      asc(sql`coalesce(${userWordProgress.attempts}, 0)`), sql`random()`,
+    ];
+
+  return {
+    query: tx.select({ id: words.id, word: words.word, level: words.level, definitionPt: words.definitionPt })
+      .from(words).leftJoin(userWordProgress, and(eq(userWordProgress.userId, userId), eq(userWordProgress.wordId, words.id)))
+      .leftJoin(misses, source === "missed_words" ? eq(misses.wordId, words.id) : sql`false`)
+      .where(and(predicate, previous ? notExists(previous) : undefined)),
+    order,
+  };
+}
+
+export async function getStudyAvailability(userId: string, queue: StudyQueue) {
+  return withDbTransaction(async tx => {
+    const level = await findCurrentLevel(tx, userId);
+    const now = new Date();
+    const result: Record<StudySource, number> = { current_level: 0, known_words: 0, missed_words: 0 };
+    for (const source of queue === "due_reviews" ? ["current_level"] as const : STUDY_SOURCES) {
+      const { query } = eligibleWords(tx, userId, queue, source, level, now);
+      const [row] = await tx.select({ total: count() }).from(query.as("eligible"));
+      result[source] = row.total;
+    }
+    return result;
+  }, { accessMode: "read only", isolationLevel: "repeatable read" });
+}
+
+function emptyPool(queue: StudyQueue, source: StudySource, level: CefrLevel | null) {
+  if (queue === "due_reviews") return new StudyDomainError("no_reviews_pending", 409, "Não há revisões pendentes.");
+  if (source === "known_words") return new StudyDomainError("no_known_words", 409, "Ainda não há palavras conhecidas. Acerte a mesma palavra duas vezes seguidas para praticá-la aqui.");
+  if (source === "missed_words") return new StudyDomainError("no_missed_words", 409, "Você ainda não tem erros nem respostas fora do tempo para praticar.");
+  if (!level) return new StudyDomainError("all_levels_completed", 409, "Todos os níveis disponíveis foram concluídos.");
+  return new StudyDomainError("no_words_available", 409, "Não há mais palavras disponíveis nesta sessão.");
+}
+
 export async function createStudyChallenge(
-  userId: string,
-  mode: ChallengeMode,
-  queue: StudyQueue = "current_level",
-  now = new Date(),
+  userId: string, mode: ChallengeMode, queue: StudyQueue = "current_level", batch?: StudyBatchRequest, now = new Date(),
 ): Promise<PublicChallenge> {
-  return withDbTransaction(async (tx) => {
+  return withDbTransaction(async tx => {
     await lockUser(tx, userId);
-    await ensureInitialLevel(tx, userId, now);
+
+    const source = batch?.source ?? "current_level";
+    let size: number | null = null;
+    if (batch) {
+      const sessions = await tx.select().from(studySessions).where(and(
+        eq(studySessions.batchId, batch.id), eq(studySessions.userId, userId),
+      )).orderBy(asc(studySessions.batchPosition));
+      const first = sessions[0];
+      const last = sessions.at(-1);
+      if (first && (first.mode !== mode || first.queue !== queue || first.practiceSource !== source)) {
+        throw new StudyDomainError("batch_conflict", 409, "A configuração desta sessão já foi definida.");
+      }
+      size = first?.batchSize ?? null;
+      const existing = sessions.find(session => session.batchPosition === batch.position);
+      if (existing) {
+        const [word] = await tx.select({ word: words.word, definitionPt: words.definitionPt })
+          .from(words).where(eq(words.id, existing.wordId));
+        return { ...createPublicChallenge({
+          challengeId: existing.id, word, level: existing.level, mode, queue,
+          startedAt: existing.startedAt, expiresAt: existing.expiresAt,
+        }), batch: { size: size!, position: batch.position, source } };
+      }
+      if (batch.position !== sessions.length + 1 || (last && !last.submittedAt) || (size !== null && batch.position > size)) {
+        throw new StudyDomainError("invalid_batch_position", 409, "Responda à palavra atual antes de continuar.");
+      }
+    }
 
     const level = await findCurrentLevel(tx, userId);
-    if (!level && queue === "current_level") {
-      throw new StudyDomainError("all_levels_completed", 409, "Todos os níveis disponíveis foram concluídos.");
-    }
-
-    const [candidate] = await tx
-      .select({
-        id: words.id,
-        word: words.word,
-        level: words.level,
-        definitionPt: words.definitionPt,
-      })
-      .from(words)
-      .leftJoin(
-        userWordProgress,
-        and(
-          eq(userWordProgress.userId, userId),
-          eq(userWordProgress.wordId, words.id),
-        ),
-      )
-      .where(queue === "due_reviews"
-        ? and(
-            eq(userWordProgress.userId, userId),
-            lte(userWordProgress.nextReviewAt, now),
-          )
-        : and(
-            eq(words.level, level!),
-            or(
-              isNull(userWordProgress.userId),
-              lt(userWordProgress.consecutiveCorrect, KNOWN_AFTER_CONSECUTIVE_CORRECT),
-            ),
-          ))
-      .orderBy(...(queue === "due_reviews"
-        ? [asc(userWordProgress.nextReviewAt)]
-        : [
-            sql`CASE WHEN ${userWordProgress.nextReviewAt} IS NOT NULL AND ${userWordProgress.nextReviewAt} <= ${now.toISOString()}::timestamptz THEN 0 ELSE 1 END`,
-            asc(sql`COALESCE(${userWordProgress.attempts}, 0)`),
-            sql`RANDOM()`,
-          ]))
-      .limit(1);
-
-    if (!candidate) {
-      throw new StudyDomainError(
-        queue === "due_reviews" ? "no_reviews_pending" : "no_words_available",
-        409,
-        queue === "due_reviews"
-          ? "Não há revisões pendentes."
-          : "Não há palavras disponíveis neste nível.",
-      );
-    }
+    const { query, order } = eligibleWords(tx, userId, queue, source, level, now, batch?.id);
+    const candidates = await query.orderBy(...order).limit(batch && size === null ? batch.size : 1);
+    const [candidate] = candidates;
+    if (!candidate) throw emptyPool(queue, source, level);
+    await ensureInitialLevel(tx, userId, now);
 
     const challengeId = crypto.randomUUID();
     const expiresAt = new Date(now.getTime() + STUDY_TIMER_SECONDS * 1000);
-
+    size ??= candidates.length;
     await tx.insert(studySessions).values({
-      id: challengeId,
-      userId,
-      wordId: candidate.id,
-      level: candidate.level,
-      mode,
-      queue,
-      startedAt: now,
-      expiresAt,
+      id: challengeId, userId, wordId: candidate.id, level: candidate.level, mode, queue, startedAt: now, expiresAt,
+      ...(batch && { batchId: batch.id, batchPosition: batch.position, batchSize: size, practiceSource: source }),
     });
-
-    return createPublicChallenge({
-      challengeId,
-      mode,
-      queue,
-      level: candidate.level,
-      startedAt: now,
-      expiresAt,
-      word: {
-        word: candidate.word,
-        definitionPt: candidate.definitionPt,
-      },
+    const challenge = createPublicChallenge({
+      challengeId, mode, queue, level: candidate.level, startedAt: now, expiresAt, word: candidate,
     });
+    return batch ? { ...challenge, batch: { size, position: batch.position, source } } : challenge;
   });
 }
 
@@ -290,7 +321,13 @@ async function recordStudyAnswer(
       ))
       .for("update")
       .limit(1);
-    const schedule = updateReviewSchedule(
+    const practiceOnly = session.practiceSource === "known_words";
+    const schedule = practiceOnly ? {
+      consecutiveCorrect: previousProgress?.consecutiveCorrect ?? 0,
+      intervalDays: previousProgress?.intervalDays ?? 0,
+      easeFactor: previousProgress?.easeFactor ?? 2.5,
+      nextReviewAt: previousProgress?.nextReviewAt ?? null,
+    } : updateReviewSchedule(
       previousProgress
         ? {
             consecutiveCorrect: previousProgress.consecutiveCorrect,
@@ -304,6 +341,9 @@ async function recordStudyAnswer(
     const attempts = (previousProgress?.attempts ?? 0) + 1;
     const correctAttempts = (previousProgress?.correctAttempts ?? 0) + (correct ? 1 : 0);
     const incorrectAttempts = (previousProgress?.incorrectAttempts ?? 0) + (correct ? 0 : 1);
+    const reviewCorrect = correct && !practiceOnly;
+    const firstCorrectAt = previousProgress?.firstCorrectAt ?? (reviewCorrect ? now : null);
+    const lastCorrectAt = reviewCorrect ? now : (previousProgress?.lastCorrectAt ?? null);
     const secondsSpent = Math.min(
       STUDY_TIMER_SECONDS,
       Math.max(0, Math.floor((now.getTime() - session.startedAt.getTime()) / 1000)),
@@ -319,8 +359,8 @@ async function recordStudyAnswer(
       intervalDays: schedule.intervalDays,
       easeFactor: schedule.easeFactor,
       isFavorite: previousProgress?.isFavorite ?? false,
-      firstCorrectAt: previousProgress?.firstCorrectAt ?? (correct ? now : null),
-      lastCorrectAt: correct ? now : (previousProgress?.lastCorrectAt ?? null),
+      firstCorrectAt,
+      lastCorrectAt,
       lastAnsweredAt: now,
       nextReviewAt: schedule.nextReviewAt,
       updatedAt: now,
@@ -333,8 +373,8 @@ async function recordStudyAnswer(
         consecutiveCorrect: schedule.consecutiveCorrect,
         intervalDays: schedule.intervalDays,
         easeFactor: schedule.easeFactor,
-        firstCorrectAt: previousProgress?.firstCorrectAt ?? (correct ? now : null),
-        lastCorrectAt: correct ? now : (previousProgress?.lastCorrectAt ?? null),
+        firstCorrectAt,
+        lastCorrectAt,
         lastAnsweredAt: now,
         nextReviewAt: schedule.nextReviewAt,
         updatedAt: now,
@@ -358,7 +398,10 @@ async function recordStudyAnswer(
       .set({ submittedAt: now })
       .where(and(eq(studySessions.id, session.id), isNull(studySessions.submittedAt)));
 
-    await maybeCompleteLevel(tx, userId, session.level, now);
+    const levelBeforeEvaluation = await findCurrentLevel(tx, userId);
+    if (!practiceOnly && levelBeforeEvaluation && word.level === levelBeforeEvaluation) {
+      await maybeCompleteLevel(tx, userId, levelBeforeEvaluation, now);
+    }
 
     const [progress] = await tx.select().from(userWordProgress).where(and(
       eq(userWordProgress.userId, userId),

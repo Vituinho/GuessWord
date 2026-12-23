@@ -29,10 +29,14 @@ export function prepareOfficialCatalog() {
   });
 }
 
-type CatalogEntry = ReturnType<typeof prepareOfficialCatalog>[number];
-type LexicalField = keyof Omit<CatalogEntry, "word_key" | "word" | "source_record">;
+type OfficialEntry = ReturnType<typeof prepareOfficialCatalog>[number];
+export type CatalogEntry = Omit<OfficialEntry, "content" | "source_record"> & {
+  content: Record<string, unknown>;
+  source_record: Record<string, unknown>;
+};
+type LexicalField = keyof Omit<CatalogEntry, "word_key" | "source_record">;
 const lexicalFields: LexicalField[] = [
-  "level", "definition", "definition_pt", "example", "example_translation", "part_of_speech", "content",
+  "word", "level", "definition", "definition_pt", "example", "example_translation", "part_of_speech", "content",
 ];
 
 export type StoredEntry = Omit<CatalogEntry, "content" | "source_record"> & {
@@ -46,7 +50,8 @@ export function planCatalog(entries: CatalogEntry[], rows: StoredEntry[]) {
   const saved = new Map(rows.map(row => [row.word_key, row]));
   if (saved.size !== rows.length || rows.some(row => {
     const entry = official.get(row.word_key);
-    return !entry || row.word !== entry.word || !isDeepStrictEqual(row.source_record, entry.source_record);
+    return !entry || (row.word !== entry.word && row.word !== entry.content.historicalHeadword) ||
+      !isDeepStrictEqual(row.source_record, entry.source_record);
   })) {
     throw new Error("Unexpected lexical identity or original record.");
   }

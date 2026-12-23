@@ -199,7 +199,7 @@ test("persists authenticated study and deduplicates concurrent submissions", asy
 
         await database.query("update user_word_progress set next_review_at=now()-interval '1 minute' where user_id=$1 and word_id=$2", [user.id, word.word_id]);
         const progress = await (await owner.get(`${root}/progress`)).json();
-        expect(progress).toMatchObject({ currentLevel: "A2", totals: { total: 600, pendingReviews: 1 } });
+        expect(progress).toMatchObject({ currentLevel: "A2", totals: { total: 1000, pendingReviews: 1 } });
         expect(progress.byLevel).toHaveLength(6);
         expect(progress.totals.studied).toBeGreaterThanOrEqual(required + 1);
         expect((await (await owner.get(`${root}?view=due`)).json()).items).toEqual([
@@ -255,6 +255,24 @@ test("persists authenticated study and deduplicates concurrent submissions", asy
         expect((await (await owner.get(list)).json()).progress.words).toBe(0);
         expect((await owner.delete(list)).status()).toBe(200);
         expect((await owner.get(list)).status()).toBe(404);
+    });
+    await test.step("current-level selection reads the editorial catalog for every remaining CEFR level", async () => {
+      for (const [level, previous] of [["A2", null], ["B1", "A2"], ["B2", "B1"], ["C1", "B2"], ["C2", "C1"]] as const) {
+        if (previous) {
+          await database.query("update user_level_progress set completed_at=now() where user_id=$1 and level=$2", [user.id, previous]);
+          await database.query("insert into user_level_progress(user_id,level,unlocked_at) values($1,$2,now())", [user.id, level]);
+        }
+        const response = await owner.post(challenges, { data: { mode: "typed_without_hints" } });
+        expect(response.status()).toBe(200);
+        const challenge = await response.json();
+        expect(challenge.level).toBe(level);
+        const { rows: [selected] } = await database.query(
+          "select w.word, w.level, w.metadata->'curation'->>'catalogVersion' as catalog from study_sessions s join words w on w.id=s.word_id where s.id=$1 and s.user_id=$2",
+          [challenge.challengeId, user.id],
+        );
+        expect(selected).toMatchObject({ level, catalog: "guessword-editorial-1000" });
+        expect(await submitFixture(challenge.challengeId, selected.word)).toMatchObject({ correct: true });
+      }
     });
     await test.step("expired database session is rejected", async () => {
       await database.query("update sessions set expires_at=now()-interval '1 minute' where user_id=$1", [user.id]);

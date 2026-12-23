@@ -31,11 +31,13 @@ export default async function VocabularyPage({ searchParams }: { searchParams: P
     const position = typeof query.listas === "string" && /^\d{1,6}$/.test(query.listas) ? Number(query.listas) : 0;
     const lists = word ? await getLists(user.id, { offset: position, limit: 10 }, word.id) : null;
     const listPage = (n: number) => `/vocabulario?${filters}&palavra=${id}&listas=${n}#colecoes`;
-    const content = (word?.metadata as { curation?: LexicalContent } | null)?.curation;
+    const content = (word?.metadata as {
+      curation?: LexicalContent & { classification?: { estimated?: boolean } };
+    } | null)?.curation;
     return <>
       <Link className="gw-text-link" href={`/vocabulario?${filters}`}>Voltar ao vocabulário</Link>
       {word ? <>
-        <div className="gw-detail-header"><div><h1 lang="en">{word.word}</h1><p>{word.level}{word.partOfSpeech ? ` · ${word.partOfSpeech}` : ""}{word.phonetic ? ` · ${word.phonetic}` : ""}</p></div>
+        <div className="gw-detail-header"><div><h1 lang="en">{word.word}</h1><p>{word.level}{content?.classification?.estimated ? " · Nível estimado" : ""}{word.partOfSpeech ? ` · ${word.partOfSpeech}` : ""}{word.phonetic ? ` · ${word.phonetic}` : ""}</p></div>
           <FavoriteButton key={word.id} id={word.id} favorite={word.progress.isFavorite} />
         </div>
         <section className="gw-panel gw-word-content" aria-label="Conteúdo da palavra">

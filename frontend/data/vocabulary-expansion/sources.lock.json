@@ -1,0 +1,90 @@
+{
+  "cefrj.csv": {
+    "url": "https://raw.githubusercontent.com/openlanguageprofiles/olp-en-cefrj/d4e45b75b38f27b30dfc5c44d8c571aec7e7092f/cefrj-vocabulary-profile-1.5.csv",
+    "sha256": "b0dd3c635f1c9a4fdf1490c7e5b7c48e8bbe55b652ad0c9860a95f98e10ae498",
+    "bytes": 233214
+  },
+  "octanove.csv": {
+    "url": "https://raw.githubusercontent.com/openlanguageprofiles/olp-en-cefrj/d4e45b75b38f27b30dfc5c44d8c571aec7e7092f/octanove-vocabulary-profile-c1c2-1.0.csv",
+    "sha256": "18c33a407f2f89f7b8de9671c6d45fe3ea0bce45e7d2d7dcaab48d73e0f7b380",
+    "bytes": 46462
+  },
+  "profiles-readme.md": {
+    "url": "https://raw.githubusercontent.com/openlanguageprofiles/olp-en-cefrj/d4e45b75b38f27b30dfc5c44d8c571aec7e7092f/README.md",
+    "sha256": "8b69f7366fa3c7be328cb9ba02ceb7b3725697f36125bb75b85131d664b5e359",
+    "bytes": 1956
+  },
+  "englishcue.json": {
+    "url": "https://raw.githubusercontent.com/agnremote-code/english-teaching-datasets/839536920b80b14158b51150edf9f2d3a14c4152/data/english-vocabulary-by-topic.json",
+    "sha256": "e16a70bdf0b4d06387bab2fe2efde692dc27dcde69f724a32988039f43950003",
+    "bytes": 633248
+  },
+  "englishcue-license.txt": {
+    "url": "https://raw.githubusercontent.com/agnremote-code/english-teaching-datasets/839536920b80b14158b51150edf9f2d3a14c4152/LICENSE",
+    "sha256": "0713065377e08e6ce14dcc8cd10e7ab312bf317558fd57fc9d009759980e5cbe",
+    "bytes": 579
+  },
+  "word-atlas.json": {
+    "url": "https://raw.githubusercontent.com/designfuchen/word-atlas/c54bb96e427c369169a9c92c592d170c97951506/data/word-atlas.json",
+    "sha256": "c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5",
+    "bytes": 8100013
+  },
+  "word-atlas-license.md": {
+    "url": "https://raw.githubusercontent.com/designfuchen/word-atlas/c54bb96e427c369169a9c92c592d170c97951506/CONTENT_LICENSE.md",
+    "sha256": "88046514d7ccea55d7cd7c02ca493fcc5f6bf0a071068f985f24ea67698e51bc",
+    "bytes": 2719
+  },
+  "wort.db.gz": {
+    "url": "https://raw.githubusercontent.com/CrispStrobe/words-universe/1a22b8effbd65f4093481159ee28d970c6f4527c/assets/grundwortschatz_en.db.gz",
+    "sha256": "9ec09d911cca0a2434689d66827fac4da5fd4edadf2538c4ebe414a53da27b02",
+    "bytes": 13669843
+  },
+  "wort-license.md": {
+    "url": "https://raw.githubusercontent.com/CrispStrobe/words-universe/1a22b8effbd65f4093481159ee28d970c6f4527c/DATA_LICENSE.md",
+    "sha256": "73dbd885d4583d246e7919aeeacd22b85ee1bdd94fea6fb1458c6357f23c63b9",
+    "bytes": 7190
+  },
+  "wort-components.md": {
+    "url": "https://raw.githubusercontent.com/CrispStrobe/words-universe/1a22b8effbd65f4093481159ee28d970c6f4527c/pipeline/LICENSES.md",
+    "sha256": "8b950dcd9297c48d65d720837d54a2dc0f32cb4f7bd9c4e0de33385d4c294021",
+    "bytes": 18209
+  },
+  "openjam-words.sql": {
+    "url": "https://raw.githubusercontent.com/amirj4m/openjam/e05622665494f18d414190b5f738dc1eb4b414fa/data/sql/words_en.sql",
+    "sha256": "e4a38b485acdee73ed7a2e116dad22eb04db3562161785e827ecc26c08e32848",
+    "bytes": 9284864
+  },
+  "openjam-schema.sql": {
+    "url": "https://raw.githubusercontent.com/amirj4m/openjam/e05622665494f18d414190b5f738dc1eb4b414fa/data/sql/schema.sql",
+    "sha256": "d2259576f1e0039ecf7caee6a1725e60400234b9d54417ffdc43237b741b8e68",
+    "bytes": 9779
+  },
+  "openjam-attribution.md": {
+    "url": "https://raw.githubusercontent.com/amirj4m/openjam/e05622665494f18d414190b5f738dc1eb4b414fa/ATTRIBUTION.md",
+    "sha256": "a215ea2eef94609bb1f903ed0440b21bbb628659b1b97bc6a1600459420ac335",
+    "bytes": 1622
+  },
+  "openjam-license.txt": {
+    "url": "https://raw.githubusercontent.com/amirj4m/openjam/e05622665494f18d414190b5f738dc1eb4b414fa/LICENSE",
+    "sha256": "a122f0e9f4e16469baa696e116f803d8e03c8ebbb044be42ffe7427b28a9cd07",
+    "bytes": 1077
+  },
+  "wordnet.zip": {
+    "url": "https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip",
+    "sha256": "cbda5ea6eef7f36a97a43d4a75f85e07fccbb4f23657d27b4ccbc93e2646ab59",
+    "bytes": 10775600
+  },
+  "omw.zip": {
+    "url": "https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/omw-1.4.zip",
+    "sha256": "3b941e664852f3297b6040236626065796a2aaf7d7f9eec8779a3beaa1096c2d",
+    "bytes": 26634772
+  },
+  "openjam-generator.py": {
+    "url": "https://raw.githubusercontent.com/amirj4m/openjam/e05622665494f18d414190b5f738dc1eb4b414fa/scripts/generate_seed.py",
+    "sha256": "998b7662ccd9615d59ce8d65c32e6c035245d5aa7e400f858ffdc286b14b8b36"
+  },
+  "openjam-fa.sql": {
+    "url": "https://raw.githubusercontent.com/amirj4m/openjam/e05622665494f18d414190b5f738dc1eb4b414fa/data/sql/translations_fa.sql",
+    "sha256": "e4b65085ccc622edacfbec78be351fa4e146e83f785bc54214ee9d9c7346c2b6"
+  }
+}

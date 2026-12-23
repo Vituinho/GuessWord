@@ -1,0 +1,392 @@
+[
+  {
+    "word": "away",
+    "level": "A1",
+    "part_of_speech": "adverb",
+    "definition": "At a distance from a place or person.",
+    "definition_pt": "longe; afastado",
+    "example": "My brother lives two hours away.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "birth",
+    "level": "A1",
+    "part_of_speech": "noun",
+    "definition": "The event of a baby being born.",
+    "definition_pt": "nascimento",
+    "example": "Please write your date of birth.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "bright",
+    "level": "A1",
+    "part_of_speech": "adjective",
+    "definition": "Giving off or filled with a lot of light.",
+    "definition_pt": "claro; brilhante",
+    "example": "The kitchen is bright in the morning.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "call",
+    "level": "A1",
+    "part_of_speech": "noun",
+    "definition": "An act of speaking to someone on the phone.",
+    "definition_pt": "ligação telefônica",
+    "example": "I got a call from my sister.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "art",
+    "level": "A1",
+    "part_of_speech": "noun",
+    "definition": "Creative work such as painting and drawing.",
+    "definition_pt": "arte",
+    "example": "We looked at some art in the school hall.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "architecture",
+    "level": "A2",
+    "part_of_speech": "noun",
+    "definition": "The design and style of buildings.",
+    "definition_pt": "arquitetura",
+    "example": "We took a tour to learn about the city's architecture.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "artificial",
+    "level": "A2",
+    "part_of_speech": "adjective",
+    "definition": "Made by people instead of occurring naturally.",
+    "definition_pt": "artificial",
+    "example": "The flowers look real, but they are artificial.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "attack",
+    "level": "A2",
+    "part_of_speech": "noun",
+    "definition": "An act of trying to hurt someone or damage something.",
+    "definition_pt": "ataque",
+    "example": "The town prepared for another attack.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "attempt",
+    "level": "A2",
+    "part_of_speech": "noun",
+    "definition": "An effort to do or achieve something.",
+    "definition_pt": "tentativa",
+    "example": "His first attempt to bake bread went well.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "angrily",
+    "level": "A2",
+    "part_of_speech": "adverb",
+    "definition": "In a way that shows anger.",
+    "definition_pt": "com raiva; irritadamente",
+    "example": "She spoke angrily when she saw the damage.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "A2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "annually",
+    "level": "B1",
+    "part_of_speech": "adverb",
+    "definition": "Once every year.",
+    "definition_pt": "anualmente; uma vez por ano",
+    "example": "The hotel reviews its prices annually.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "announcement",
+    "level": "B1",
+    "part_of_speech": "noun",
+    "definition": "A public statement giving people news or information.",
+    "definition_pt": "anúncio; comunicado",
+    "example": "We heard an announcement about the train delay.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "antique",
+    "level": "B1",
+    "part_of_speech": "noun",
+    "definition": "An old object valued for its age or quality.",
+    "definition_pt": "antiguidade; peça antiga",
+    "example": "The small clock turned out to be an antique.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "antonym",
+    "level": "B1",
+    "part_of_speech": "noun",
+    "definition": "A word with a meaning opposite to another word.",
+    "definition_pt": "antônimo",
+    "example": "The teacher asked for an antonym of wide.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "aggressive",
+    "level": "B1",
+    "part_of_speech": "adjective",
+    "definition": "Behaving in a way that is ready to attack or confront others.",
+    "definition_pt": "agressivo",
+    "example": "The dog became aggressive when we approached its bowl.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "appeal",
+    "level": "B2",
+    "part_of_speech": "verb",
+    "definition": "To make an earnest request for help or cooperation.",
+    "definition_pt": "fazer um apelo; apelar",
+    "example": "The shelter will appeal to local businesses for supplies.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "arch",
+    "level": "B2",
+    "part_of_speech": "noun",
+    "definition": "A curved structure over an opening.",
+    "definition_pt": "arco",
+    "example": "An old stone arch marks the entrance to the garden.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "assembly",
+    "level": "B2",
+    "part_of_speech": "noun",
+    "definition": "A group of people gathered for a shared purpose or meeting.",
+    "definition_pt": "assembleia; reunião",
+    "example": "The head teacher addressed the assembly after lunch.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "assurance",
+    "level": "B2",
+    "part_of_speech": "noun",
+    "definition": "A statement intended to make someone confident that something is true or will happen.",
+    "definition_pt": "garantia; afirmação tranquilizadora",
+    "example": "The landlord gave us an assurance that the roof would be repaired.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "astonished",
+    "level": "B2",
+    "part_of_speech": "adjective",
+    "definition": "Very surprised.",
+    "definition_pt": "espantado; impressionado",
+    "example": "We were astonished by how quickly the tickets sold out.",
+    "classification": {
+      "source": "cefr-j-1.5",
+      "level": "B2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "bulk",
+    "level": "C1",
+    "part_of_speech": "noun",
+    "definition": "The greater part of something.",
+    "definition_pt": "a maior parte",
+    "example": "The bulk of our funding comes from small donations.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "burst",
+    "level": "C1",
+    "part_of_speech": "noun",
+    "definition": "A sudden, short period of activity or sound.",
+    "definition_pt": "surto; explosão repentina",
+    "example": "A burst of applause followed her final song.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "carrier",
+    "level": "C1",
+    "part_of_speech": "noun",
+    "definition": "A company that transports goods or passengers.",
+    "definition_pt": "transportadora; empresa de transporte",
+    "example": "The carrier delivered the parcel a day early.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "circulation",
+    "level": "C1",
+    "part_of_speech": "noun",
+    "definition": "The movement of blood through the body.",
+    "definition_pt": "circulação",
+    "example": "Regular walks can improve circulation.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "commercially",
+    "level": "C1",
+    "part_of_speech": "adverb",
+    "definition": "In a way that involves making or selling something as a business.",
+    "definition_pt": "comercialmente",
+    "example": "The company began producing the batteries commercially last year.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C1",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "correlation",
+    "level": "C2",
+    "part_of_speech": "noun",
+    "definition": "A relationship between two quantities that tend to vary together.",
+    "definition_pt": "correlação",
+    "example": "The study found a correlation between sleep and test scores.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "diligence",
+    "level": "C2",
+    "part_of_speech": "noun",
+    "definition": "Careful and persistent effort in doing something.",
+    "definition_pt": "diligência; zelo",
+    "example": "The editor checked every citation with great diligence.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "disdainful",
+    "level": "C2",
+    "part_of_speech": "adjective",
+    "definition": "Showing that someone or something is considered unworthy of respect.",
+    "definition_pt": "desdenhoso",
+    "example": "His disdainful tone ended any hope of a friendly conversation.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "depravity",
+    "level": "C2",
+    "part_of_speech": "noun",
+    "definition": "A state of extreme moral corruption.",
+    "definition_pt": "depravação; perversidade",
+    "example": "The novel explores the depravity of those who abuse their power.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C2",
+      "confidence": "source-listed"
+    }
+  },
+  {
+    "word": "distill",
+    "level": "C2",
+    "part_of_speech": "verb",
+    "definition": "To extract the essential meaning or ideas from something complex.",
+    "definition_pt": "sintetizar; extrair a essência",
+    "example": "We need to distill the findings into a few clear points.",
+    "classification": {
+      "source": "octanove-1.0",
+      "level": "C2",
+      "confidence": "source-listed"
+    }
+  }
+]

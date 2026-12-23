@@ -70,7 +70,7 @@ test("account, libraries, keyboard, exercise and progress", async ({ page, brows
     await fits();
     await page.goto("/aprender");
     await page.getByRole("button", { name: "Digitação sem dicas" }).click();
-    await expect(page.locator(".gw-letters")).toHaveCount(0);
+    await expect(page.locator('.gw-letter-slot[data-state="revealed"]')).toHaveCount(0);
     await page.getByRole("button", { name: "Não sei", exact: true }).click();
     await expect(page.locator(".gw-feedback time")).toBeVisible();
     await fits();

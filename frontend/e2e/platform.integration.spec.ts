@@ -3,6 +3,7 @@ import { Pool } from "@neondatabase/serverless";
 import { expect, test } from "@playwright/test";
 
 test.skip(process.env.GUESSWORD_NEON_INTEGRATION !== "1", "Requires the verified Neon development branch");
+test.use({ extraHTTPHeaders: { "x-forwarded-for": "198.18.0.8" } });
 
 test("real registration, login and OpenUI dashboard on desktop and mobile", async ({ page }) => {
   test.setTimeout(240_000);
@@ -199,13 +200,15 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     await page.getByRole("button", { name: "Enviar resposta" }).click();
     await expect(study.getByRole("heading", { name: challenge.word, exact: true })).toBeVisible();
     await expect(study.getByText(challenge.example, { exact: true })).toBeVisible();
-    await expect(study.getByText(challenge.example_translation, { exact: true })).toBeVisible();
+    if (challenge.example_translation) {
+      await expect(study.getByText(challenge.example_translation, { exact: true })).toBeVisible();
+    }
     await expect(study.getByRole("button", { name: "Ouvir voz sintetizada" })).toBeVisible();
     await expect(study.getByText("Acertos consecutivos", { exact: false })).toContainText("1");
     await expect(study.locator("time")).toContainText("Brasília");
-    await study.getByRole("button", { name: "Praticar outra palavra" }).click();
+    await expect(study.getByText("2 / 10", { exact: true })).toBeVisible({ timeout: 15000 });
     await expect(page.getByLabel("Sua resposta")).toBeFocused();
-    await expect(study.locator(".gw-letters")).toHaveCount(0);
+    await expect(study.locator('.gw-letter-slot[data-state="revealed"]')).toHaveCount(0);
     await expect(study.getByText(challenge.example, { exact: true })).toHaveCount(0);
     await pool.query("update user_word_progress set next_review_at=now()-interval '1 minute' where user_id=$1 and word_id=$2", [fixture.id, challenge.id]);
     await nav.getByRole("link", { name: "Revisões", exact: true }).click();
@@ -214,20 +217,17 @@ test("real registration, login and OpenUI dashboard on desktop and mobile", asyn
     await page.getByRole("button", { name: "Digitação com dicas" }).click();
     await expect(page.getByRole("heading", { name: "Digite a palavra" })).toBeVisible();
     const letters = Array.from(challenge.word as string);
+    const revealed = study.locator('.gw-letter-slot[data-state="revealed"]');
     if (letters.length > 2) {
-      const initial = letters.map((letter, index) => index === 0 ? letter : "_").join(" ");
-      const midpoint = letters.map((letter, index) => index < 2 ? letter : "_").join(" ");
-      await expect(study.getByText(initial, { exact: true })).toBeVisible();
-      await expect(study.getByText(midpoint, { exact: true })).toBeVisible({ timeout: 16000 });
+      await expect(revealed).toHaveText(letters.slice(0, 1));
+      await expect(revealed).toHaveText(letters.slice(0, 2), { timeout: 16000 });
     }
-    await page.getByLabel("Sua resposta").fill(challenge.word);
+    await page.getByLabel("Sua resposta").fill(letters.slice(await revealed.count()).join(""));
     await page.getByRole("button", { name: "Enviar resposta" }).click();
     await expect(study.getByRole("heading", { name: challenge.word, exact: true })).toBeVisible();
     await expect(study.getByText("Conhecida", { exact: true })).toBeVisible();
-    await study.getByRole("button", { name: "Trocar modo" }).click();
-    await expect(study.getByRole("button", { name: "Digitação com dicas" })).toBeVisible();
-    await study.getByRole("button", { name: "Digitação com dicas" }).click();
-    await expect(study.getByText("Não há revisões pendentes.")).toBeVisible();
+    await expect(study.getByRole("heading", { name: "Sessão concluída" })).toBeVisible({ timeout: 15000 });
+    await expect(study.getByText("Você concluiu as revisões disponíveis ao iniciar a sessão.")).toBeVisible();
     await expect(study.getByRole("link", { name: "Ver meu progresso" })).toHaveAttribute("href", "/progresso");
     await nav.getByRole("link", { name: "Configurações" }).click();
     await page.getByRole("button", { name: "Sair da conta" }).click();

@@ -22,6 +22,13 @@
       "when": 1797267964488,
       "tag": "0002_daily_goal",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797506615382,
+      "tag": "0003_study_word_sources",
+      "breakpoints": true
     }
   ]
 }

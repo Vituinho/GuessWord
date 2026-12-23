@@ -21,7 +21,7 @@ test("capture learning journey at five widths", async ({ page, baseURL }) => {
       const target = selector ? page.locator(selector) : null;
       if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) overflow.push(name + width);
       if (name === "feedback" || name === "challenge") {
-        const heights = await page.locator(".gw-study .gw-actions button").evaluateAll(buttons =>
+        const heights = await page.locator(".gw-study button").evaluateAll(buttons =>
           buttons.map(button => button.getBoundingClientRect().height));
         expect(heights.length).toBeGreaterThan(0);
         expect(Math.max(...heights)).toBeLessThan(60);
@@ -47,11 +47,12 @@ test("capture learning journey at five widths", async ({ page, baseURL }) => {
     await page.getByRole("button", { name: "Digitação com dicas" }).click();
     await expect(page.getByLabel("Sua resposta")).toBeFocused();
     await capture("challenge");
-    await page.getByLabel("Sua resposta").fill("guessword");
-    await page.getByRole("button", { name: "Enviar resposta" }).click();
+    await page.clock.install();
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
+    await page.getByRole("button", { name: "Não sei", exact: true }).click();
     await expect(page.locator(".gw-feedback")).toBeVisible();
     await capture("feedback");
-    await expect(page.locator(".gw-study").getByText("guessword", { exact: true })).toBeVisible();
+    await page.clock.resume();
     for (const route of ["", "vocabulario", "listas", "configuracoes", "revisoes", "progresso"]) {
       await page.goto("/" + route);
       await page.locator("main h1").waitFor();
