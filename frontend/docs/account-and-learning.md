@@ -13,6 +13,12 @@ Não colocar esses segredos em NEXT_PUBLIC_*. Desativar rastreamento de cliques 
 
 Em /login, escolher “Esqueci minha senha”. O link de redefinição vale 30 minutos. Better Auth verifica validade e consome o token ao trocar a senha, revogando sessões. O link de confirmação de e-mail vale uma hora. Em /configuracoes, solicitar ou repetir a confirmação. A verificação é voluntária para preservar o acesso das contas existentes. Links usam fragmentos e exigem ação explícita. Não registrar URLs, tokens ou dados de sessão em relatórios.
 
+Repetir um link de confirmação já usado responde com sucesso, sem alterar a conta nem abrir sessão: o token é assinado, não armazenado. O token de redefinição é de uso único.
+
+Pendente antes de ligar o provedor: o servidor espera o envio terminar antes de responder. Na recuperação, o conteúdo da resposta é igual, mas uma conta existente demora mais. No pedido de confirmação sem sessão, uma falha do provedor devolve erro só quando a conta existe e não foi confirmada.
+
+`src/server/auth/mail-flows.test.ts` cobre os dois fluxos em `npm test`, com a configuração real do Better Auth, banco em memória e rede interceptada. Não usa credenciais nem envia mensagens. Não substitui a verificação no PostgreSQL nem o recebimento real.
+
 ## Senha e exclusão de conta
 
 As duas operações ficam em /configuracoes e usam os endpoints do Better Auth, com ajustes no servidor (`src/server/auth/account-guard.ts`).
