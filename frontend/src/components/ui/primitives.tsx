@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
-export function Button({ className = "", variant = "primary", ...props }: ComponentProps<"button"> & { variant?: "primary" | "secondary" }) {
+export function Button({ className = "", variant = "primary", ...props }: ComponentProps<"button"> & { variant?: "primary" | "secondary" | "danger" }) {
   return <button className={`gw-button gw-${variant} ${className}`} {...props} />;
 }
 export function ButtonLink({ children, href, secondary = false }: { children: ReactNode; href: string; secondary?: boolean }) {

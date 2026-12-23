@@ -44,6 +44,14 @@ button:disabled { opacity: .58; cursor: not-allowed; }
 .gw-primary:hover:not(:disabled) { background: #253ea6; }
 .gw-secondary { border-color: var(--edge); background: white; color: var(--color-brand); }
 .gw-secondary:hover:not(:disabled) { background: var(--soft); }
+.gw-danger { background: var(--error); color: white; }
+.gw-danger:hover:not(:disabled) { background: #6f2634; }
+.gw-danger-outline { color: var(--error); border-color: var(--error); margin-top: 1rem; }
+.gw-danger-outline:hover:not(:disabled) { background: var(--error-bg); }
+.gw-account-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.gw-account-data { list-style: disc; margin: .6rem 0 .25rem; padding-left: 1.2rem; }
+.gw-account-data + .gw-form { margin-top: 1rem; }
+.gw-panel > p + .gw-form { margin-top: 1rem; }
 .gw-field { display: grid; gap: .42rem; font-weight: 650; font-size: .9rem; }
 .gw-input { min-height: 2.8rem; width: 100%; padding: .65rem .8rem; border: 1px solid #cbd4e6; border-radius: .7rem; background: white; color: var(--color-ink); font: inherit; font-weight: 400; }
 .gw-input:focus { outline: 2px solid var(--color-brand); outline-offset: -1px; box-shadow: 0 0 0 4px var(--soft); }

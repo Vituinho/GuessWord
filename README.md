@@ -10,6 +10,7 @@ Plataforma para estudar vocabulário em inglês do A1 ao C2, com exercícios de 
 ## O que funciona
 
 - **Conta:** cadastro, login, logout, sessão persistente e páginas protegidas. Cada usuário só acessa os próprios dados.
+- **Senha e exclusão:** em Configurações, o usuário troca a senha (os outros dispositivos são desconectados) ou exclui a conta e todos os seus dados, sempre confirmando a senha. [Detalhes](frontend/docs/account-and-learning.md#senha-e-exclusão-de-conta).
 - **Estudo:** exercícios de 20 segundos, com ou sem dicas (primeira letra e, na metade do tempo, a segunda). Sessões de 5, 10, 20, 30 ou 50 palavras sorteadas do nível atual, das palavras conhecidas ou das erradas, além da fila de revisões vencidas.
 - **Correção:** o acerto avança sozinho após 1 segundo. O erro fica 5 segundos na tela e o avanço pausa se o usuário interagir com a explicação.
 - **Regras:** dois acertos consecutivos tornam a palavra conhecida e o nível seguinte abre com 80% do nível atual conhecido.
@@ -153,7 +154,7 @@ Um push na branch `feat/guessword-v2-foundation` gera um Preview no projeto Verc
 ## Pendências para o lançamento público
 
 - Provedor de e-mail com domínio verificado: sem ele não há recuperação de senha nem confirmação de e-mail.
-- Troca de senha e exclusão de conta pelo próprio usuário.
+- Antes de habilitar o login pelo Google: reautenticação para contas sem senha própria, que hoje não conseguem se excluir.
 - Política de privacidade e termos de uso.
 - Banco de produção definido, com inventário, backup, plano para os dados da V1 e liberação explícita para publicar o catálogo.
 - Revisão humana do catálogo.

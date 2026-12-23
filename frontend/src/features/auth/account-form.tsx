@@ -22,7 +22,7 @@ function AccountField({ id, label, type, ...props }: React.ComponentProps<"input
   </div>;
 }
 
-export function AccountForm({ create = false }: { create?: boolean }) {
+export function AccountForm({ create = false, notice }: { create?: boolean; notice?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -58,6 +58,7 @@ export function AccountForm({ create = false }: { create?: boolean }) {
   return <>
     <h1>{create ? "Crie sua conta" : "Bem-vindo de volta"}</h1>
     <p>{create ? "Comece a estudar vocabulário em inglês." : "Entre para continuar seus estudos."}</p>
+    {notice && <Notice tone="success">{notice}</Notice>}
     <form onSubmit={submit} className="gw-form" aria-busy={pending}>
       {create && <AccountField id="name" name="name" label="Nome" autoComplete="name" required maxLength={80} />}
       <AccountField id="email" name="email" label="E-mail" type="email" placeholder="voce@exemplo.com" autoComplete="email" required />

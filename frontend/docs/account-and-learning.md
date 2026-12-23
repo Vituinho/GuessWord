@@ -13,6 +13,36 @@ Não colocar esses segredos em NEXT_PUBLIC_*. Desativar rastreamento de cliques 
 
 Em /login, escolher “Esqueci minha senha”. O link de redefinição vale 30 minutos. Better Auth verifica validade e consome o token ao trocar a senha, revogando sessões. O link de confirmação de e-mail vale uma hora. Em /configuracoes, solicitar ou repetir a confirmação. A verificação é voluntária para preservar o acesso das contas existentes. Links usam fragmentos e exigem ação explícita. Não registrar URLs, tokens ou dados de sessão em relatórios.
 
+## Senha e exclusão de conta
+
+As duas operações ficam em /configuracoes e usam os endpoints do Better Auth, com ajustes no servidor (`src/server/auth/account-guard.ts`).
+
+### Troca de senha
+
+`POST /api/auth/change-password` exige a senha atual. A nova precisa ter de 8 a 120 caracteres, pelo menos uma letra e um número, e ser diferente da atual. A regra (`src/domain/account/password.ts`) vale no formulário e no servidor. O servidor sempre encerra as outras sessões e renova a atual, mesmo que o cliente peça o contrário. Cadastro e redefinição por e-mail continuam exigindo apenas o tamanho.
+
+### Exclusão de conta
+
+`POST /api/auth/delete-user` exige sessão válida, a senha atual e a confirmação `EXCLUIR`. Uma sessão recente não dispensa a senha.
+
+| Dado | Como é removido |
+|---|---|
+| Perfil, e-mail e meta diária (`users`) | Exclusão da linha |
+| Sessões e credenciais (`sessions`, `accounts`) | Na mesma transação |
+| Progresso, favoritos e níveis (`user_word_progress`, `user_level_progress`) | Cascade |
+| Desafios e tentativas (`study_sessions`, `study_attempts`) | Cascade |
+| Listas e itens (`vocabulary_lists`, `vocabulary_list_items`) | Cascade |
+| Pedidos pendentes de redefinição de senha (`verifications`) | Imediatamente antes da transação |
+
+Uma falha no meio desfaz a transação e a conta permanece. Só os pedidos de redefinição pendentes já terão sido apagados, e podem ser solicitados de novo. O catálogo de palavras não é tocado. Um teste confere que toda tabela com `user_id` tem chave estrangeira em cascade; uma tabela nova com dados de usuário precisa seguir essa regra.
+
+### Proteções e limites
+
+- Os dois endpoints aceitam no máximo 5 chamadas por minuto por endereço, no build de produção.
+- Requisições com cookie só são aceitas de origens confiáveis. O usuário sempre é o da sessão; identificadores enviados no corpo são ignorados.
+- Contas criadas apenas pelo Google não têm senha e não conseguem se excluir. O login pelo Google não está configurado; resolver isso antes de habilitá-lo.
+- Fora das tabelas acima: `rate_limits` guarda endereço IP e rota, sem vínculo com a conta, e o histórico de restauração do Neon e os logs da Vercel retêm dados pelo prazo dos provedores. A política de privacidade precisa informar esses prazos.
+
 ## Preferências
 
 A migração 0002 acrescenta users.daily_goal com valor padrão zero (sem meta). As opções são 5, 10, 15 e 20. Um UPDATE autenticado grava o campo. Em concorrência prevalece a última gravação confirmada pelo banco. Uma nova consulta ou navegação atualiza os outros dispositivos. Não há transmissão em tempo real. Metas antigas do localStorage não são enviadas automaticamente, para evitar sobrescrever a escolha de outro dispositivo. Selecionar a meta uma vez em Configurações.

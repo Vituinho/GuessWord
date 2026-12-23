@@ -2,6 +2,7 @@ import { MailForm } from "@/features/auth/mail-form";
 import { mailReady } from "@/server/mail";
 import { EditName, GoalPreference } from "@/features/auth/profile";
 import { SignOut } from "@/features/auth/account-form";
+import { ChangePassword, DeleteAccount } from "@/features/auth/account-security";
 import { requirePlatformUser } from "@/server/auth/platform-session";
 export const metadata = { title: "Configurações · GuessWord" };
 
@@ -24,5 +25,20 @@ export default async function SettingsPage() {
       </section>
     </div>
     <section className="gw-panel gw-panel-heading"><h2>Sessão atual</h2><SignOut /></section>
+    <section className="gw-panel" id="senha">
+      <h2>Alterar senha</h2>
+      <p>Você continua conectado neste dispositivo. Os demais precisam entrar com a senha nova.</p>
+      <ChangePassword email={user.email} />
+    </section>
+    <section className="gw-panel" id="excluir">
+      <h2>Excluir conta</h2>
+      <p>Apaga de forma permanente os seus dados. O catálogo de palavras não é afetado.</p>
+      <ul className="gw-account-data">
+        <li>Perfil, meta diária e acesso à conta</li>
+        <li>Progresso, histórico de estudo e revisões</li>
+        <li>Favoritos e listas pessoais</li>
+      </ul>
+      <DeleteAccount email={user.email} />
+    </section>
   </>;
 }
