@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Drizzle records the hash of each migration file, so its bytes must not depend on the computer
+frontend/drizzle/migrations/*.sql text eol=lf
