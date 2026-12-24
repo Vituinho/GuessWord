@@ -55,4 +55,17 @@ A documentação consultada não diz se a chamada passa pela proteção de deplo
 
 A migration `0003_study_word_sources.sql` precisa estar aplicada no banco-alvo antes do código que a usa. Sem ela, a criação de exercícios falha. O mesmo vale para `0004_password_reset_requests.sql`: sem ela, a exclusão de contas e a recuperação de senha falham. Ela só cria uma tabela e um índice.
 
-O `buildCommand` de `vercel.json` executa antes `scripts/check-deploy-database.mjs`, uma verificação somente leitura. Ela registra no log do build o banco, o ID da branch Neon, as migrations e o total de palavras, e falha se faltar migration ou catálogo.
+O `buildCommand` de `vercel.json` executa antes `scripts/check-deploy-database.mjs`, uma verificação somente leitura. Ela registra no log do build o banco, o ID da branch Neon, as migrations e o total de palavras, e falha se faltar migration ou catálogo. Também falha se o próprio banco informar uma branch diferente da autorizada para o ambiente, definida em `scripts/deploy-target.mjs`:
+
+| Ambiente | Branch Neon |
+|---|---|
+| Production | `br-twilight-scene-b60nxwsh` |
+| Preview e desenvolvimento local | `br-holy-shape-b6jokil2` |
+
+Ambiente ausente ou desconhecido interrompe o build. Para repetir a checagem e o build no computador, com o banco de desenvolvimento, use `npm run build:local`.
+
+## Região e conexões
+
+`vercel.json` executa todas as funções, inclusive a rota do Schedule, em `gru1` (São Paulo), a mesma região do banco. O plano Hobby permite uma única região.
+
+`src/server/db/pool.ts` substitui conexões que caem e testa as que ficaram ociosas antes de usá-las. Uma operação já enviada nunca é repetida: ela falha para quem a pediu, porque o banco pode tê-la concluído.

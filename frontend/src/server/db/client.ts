@@ -1,5 +1,5 @@
-import { Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
+import { ApplicationPool } from "./pool";
 import * as schema from "./schema";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -9,10 +9,10 @@ if (!databaseUrl) {
 }
 
 const globalForDatabase = globalThis as typeof globalThis & {
-  guessWordNeonPool?: Pool;
+  guessWordNeonPool?: ApplicationPool;
 };
 
-export const pool = globalForDatabase.guessWordNeonPool ?? new Pool({
+export const pool = globalForDatabase.guessWordNeonPool ?? new ApplicationPool({
   connectionString: databaseUrl,
   max: 1,
 });

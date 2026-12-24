@@ -164,7 +164,6 @@ test("inline slots and automatic progression for all five session sizes", async 
             await expect(slots).toHaveText(["_"]);
             if (size === 10) {
               await page.clock.runFor(12_000);
-              expect(hintRequests).toEqual([]);
               await expect(page.locator('.gw-letter-slot[data-state="revealed"]')).toHaveCount(0);
             }
             await entry.fill("rain");
@@ -177,7 +176,11 @@ test("inline slots and automatic progression for all five session sizes", async 
           expect(hintRequests).toEqual([]);
           await expect(slots).toHaveText(["r", "_", "_", "_"]);
           await entry.fill("xin");
-          await page.clock.runFor(9_500);
+          // The page sends the request after the clock moves, so wait for its answer before checking it.
+          await Promise.all([
+            page.waitForResponse(response => new URL(response.url()).pathname.endsWith("/hint"), { timeout: 5_000 }),
+            page.clock.runFor(9_500),
+          ]);
           expect(hintRequests).toEqual(["/api/study/challenges/2/hint"]);
           await expect(slots).toHaveText(["r", "a", "i", "n"]);
           await expect(slots.nth(1)).toHaveAttribute("data-state", "revealed");
@@ -213,6 +216,8 @@ test("inline slots and automatic progression for all five session sizes", async 
       await expect(page.locator("dl.gw-feedback > div").filter({ hasText: "Erros" }).locator("dd")).toHaveText(String(size - (withHints ? 2 : 1)));
       await expect(page.locator("dl.gw-feedback > div").filter({ hasText: "Tempo esgotado" }).locator("dd")).toHaveText(withHints ? "1" : "0");
       expect(issued).toBe(size);
+      // Checked at the end of the session, when a late request would already have arrived.
+      if (!withHints) expect(hintRequests).toEqual([]);
       await page.getByRole("button", { name: "Nova sessão" }).click();
     }
   } finally {
