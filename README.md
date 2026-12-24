@@ -57,6 +57,7 @@ Preencha o `.env.local` (ignorado pelo Git) com os valores do ambiente de desenv
 | `BETTER_AUTH_SECRET` | Segredo aleatório, exclusivo do ambiente, com 32 caracteres ou mais |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Opcional, em par, para login pelo Google |
 | `RESEND_API_KEY`, `AUTH_EMAIL_FROM` | Opcional, em par, para recuperação de senha e confirmação de e-mail |
+| `CRON_SECRET` | Necessário junto com o Resend; protege o reprocessamento da fila de recuperação |
 
 Sem `BETTER_AUTH_URL` e `BETTER_AUTH_SECRET` o build falha.
 
@@ -72,7 +73,7 @@ Somente a branch Neon `guessword-v2-dev` (banco `neondb`, ID `br-holy-shape-b6jo
 
 ### Migrations
 
-O schema fica em `frontend/src/server/db/schema.ts` e as migrations em `frontend/drizzle/migrations/` (atualmente `0000` a `0003`).
+O schema fica em `frontend/src/server/db/schema.ts` e as migrations em `frontend/drizzle/migrations/` (atualmente `0000` a `0004`).
 
 ```powershell
 npm run db:generate

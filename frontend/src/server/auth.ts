@@ -1,4 +1,4 @@
-import { deliver, mailReady } from "./mail";
+import { mailReady, sendConfirmation } from "./mail";
 import { z } from "zod";
 import "server-only";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
@@ -8,6 +8,7 @@ import { authSchema } from "@/server/db/schema";
 import { db } from "@/server/db";
 import { trustedOrigins } from "./auth/origins";
 import { accountGuard } from "./auth/account-guard";
+import { passwordResetQueue, RESET_REQUEST } from "./auth/password-reset-queue";
 
 function requiredEnvironmentVariable(name: string): string {
   const value = process.env[name];
@@ -38,14 +39,16 @@ export const auth = betterAuth({
     maxPasswordLength: PASSWORD_MAX_LENGTH,
     resetPasswordTokenExpiresIn: 1800,
     revokeSessionsOnPasswordReset: true,
-    sendResetPassword: mailReady ? ({ user, token }) => deliver(user.email, token, true) : undefined,
+    // No sendResetPassword: it would run during the request, only for accounts that exist.
+    // The passwordResetQueue plugin answers the request and delivers later.
   },
   emailVerification: {
     expiresIn: 3600,
     sendOnSignUp: false,
-    sendVerificationEmail: mailReady ? ({ user, token }) => deliver(user.email, token, false) : undefined,
+    sendVerificationEmail: mailReady ? ({ user, token }) => sendConfirmation(user.email, token) : undefined,
   },
   hooks: { before: accountGuard },
+  plugins: [passwordResetQueue],
   databaseHooks: {
     user: {
       delete: {
@@ -55,6 +58,7 @@ export const auth = betterAuth({
           if (!context) throw new Error("Account deletion needs a request context.");
           const adapter = await getCurrentAdapter(context.context.adapter);
           await adapter.deleteMany({ model: "verification", where: [{ field: "value", value: user.id }] });
+          await adapter.deleteMany({ model: RESET_REQUEST, where: [{ field: "email", value: user.email.toLowerCase() }] });
         },
       },
     },

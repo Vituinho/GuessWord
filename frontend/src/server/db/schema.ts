@@ -84,6 +84,16 @@ export const rateLimits = pgTable("rate_limits", {
   lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
 
+/** Recovery requests waiting for delivery. Written for any address, so it never holds a token or an account id. */
+export const passwordResetRequests = pgTable("password_reset_requests", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull(),
+  status: text("status").notNull(),
+  attempts: integer("attempts").notNull(),
+  nextAttemptAt: instant("next_attempt_at").notNull(),
+  createdAt: instant("created_at").notNull(),
+}, (table) => [index("password_reset_requests_due_idx").on(table.status, table.nextAttemptAt)]);
+
 export const words = pgTable("words", {
   id: serial("id").primaryKey(),
   word: text("word").notNull(),
@@ -214,6 +224,7 @@ export const authSchema = {
   account: accounts,
   verification: verifications,
   rateLimit: rateLimits,
+  passwordResetRequest: passwordResetRequests,
 };
 
 export const schema = {
@@ -222,6 +233,7 @@ export const schema = {
   accounts,
   verifications,
   rateLimits,
+  passwordResetRequests,
   words,
   userWordProgress,
   userLevelProgress,

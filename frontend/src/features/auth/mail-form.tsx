@@ -8,12 +8,19 @@ import { Button, Field, Notice } from "@/components/ui/primitives";
 type Mode = "request" | "reset" | "verify" | "confirm";
 const labels = { request: "Solicitar link", reset: "Salvar nova senha", verify: "Enviar confirmação", confirm: "Confirmar e-mail" };
 
-export function MailForm({ mode, email, ready = true }: { mode: Mode; email?: string; ready?: boolean }) {
+function verifyProblem(error: { status: number; code?: string }) {
+  if (error.status === 401) return "Sua sessão terminou. Entre novamente para confirmar o e-mail.";
+  if (error.code === "EMAIL_ALREADY_VERIFIED") return "Este e-mail já está confirmado. Atualize a página.";
+  return "O envio de e-mails está indisponível no momento. Tente mais tarde.";
+}
+
+export function MailForm({ mode, ready = true }: { mode: Mode; ready?: boolean }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const finish = mode === "reset" || mode === "confirm";
-  if (!ready) return <p>A recuperação de senha por e-mail ainda não está disponível.</p>;
+  if (!ready) return <p>{mode === "verify" ? "E-mail ainda não confirmado. A confirmação está indisponível no momento."
+    : "A recuperação de senha por e-mail ainda não está disponível."}</p>;
   if (finish && success) return <Notice tone="success">{success}</Notice>;
   return <form className="gw-form" aria-busy={pending} onSubmit={async event => {
     event.preventDefault();
@@ -26,19 +33,20 @@ export function MailForm({ mode, email, ready = true }: { mode: Mode; email?: st
     if (finish && !token) return setError("Link incompleto. Solicite outro link.");
     setPending(true);
     try {
-      const result = mode === "verify" ? await authClient.sendVerificationEmail({ email: email! })
+      const result = mode === "verify" ? await authClient.$fetch("/send-verification-email", { method: "POST", body: {} })
         : mode === "request" ? await authClient.requestPasswordReset({ email: String(data.get("email")).trim() })
         : mode === "confirm" ? await authClient.verifyEmail({ query: { token } })
         : await authClient.resetPassword({ token, newPassword });
       if (result.error) {
         setError(result.error.status === 429 ? "Aguarde um minuto antes de tentar novamente."
-          : finish ? "Link inválido ou expirado. Solicite um novo link." : "Não foi possível processar o pedido. Tente mais tarde.");
+          : finish ? "Link inválido ou expirado. Solicite um novo link."
+          : mode === "verify" ? verifyProblem(result.error) : "Não foi possível processar o pedido. Tente mais tarde.");
         return;
       }
       if (finish) window.history.replaceState(null, "", location.pathname);
       setSuccess(mode === "confirm" ? "E-mail confirmado." : mode === "reset" ? "Senha alterada. Entre novamente."
-        : mode === "verify" ? "Pedido aceito. Confira sua caixa de entrada e o spam."
-        : "Se a conta existir, confira seu e-mail. O link vale por 30 minutos.");
+        : mode === "verify" ? "Enviamos um link para o seu e-mail, válido por uma hora. Confira também o spam."
+        : "Se a conta existir, você receberá um link em alguns minutos, válido por 30 minutos. Se não chegar, solicite outro.");
     } catch { setError("Falha na conexão. Tente novamente."); }
     finally { setPending(false); }
   }}>

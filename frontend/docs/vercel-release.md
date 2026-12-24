@@ -22,11 +22,12 @@ Um deploy feito pela linha de comando deixou o endereço estável fixado manualm
 | `DATABASE_URL` | URL pooled de um banco Neon exclusivo do Preview | URL pooled do Neon de produção |
 | `BETTER_AUTH_URL` | Origem HTTPS estável do Preview | `https://guessword-pi.vercel.app` |
 | `BETTER_AUTH_SECRET` | Segredo exclusivo do Preview | Segredo exclusivo de produção |
+| `CRON_SECRET` | Segredo exclusivo, junto com o Resend | Segredo exclusivo, junto com o Resend |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Par opcional e separado, com callback no Preview | Par de produção, quando habilitado |
 
 Configure as variáveis pelo painel da Vercel, no escopo do ambiente correspondente. Se habilitar Google, registre o callback `/api/auth/callback/google` na origem exata de cada ambiente. O login por e-mail funciona independentemente do Google. Para Drizzle Kit, mantenha `DATABASE_URL_UNPOOLED` na execução administrativa e use a conexão direta do mesmo ambiente-alvo.
 
-Antes de publicar no Preview, confirme nome e ID da branch de Neon exclusiva e seu inventário. Prepare o schema nela com as migrations registradas e disponibilize o catálogo oficial. O seed deste repositório aceita exclusivamente a branch de desenvolvimento autorizada. As migrations atuais vão de `0000` a `0003`, e o catálogo tem 1.000 palavras. Para um alvo novo, a publicação do catálogo requer uma identificação explícita e revisada do ambiente, ou uma cópia verificada do catálogo já publicado a partir de uma base sem dados pessoais. Preserve a separação entre desenvolvimento, Preview e produção.
+Antes de publicar no Preview, confirme nome e ID da branch de Neon exclusiva e seu inventário. Prepare o schema nela com as migrations registradas e disponibilize o catálogo oficial. O seed deste repositório aceita exclusivamente a branch de desenvolvimento autorizada. As migrations atuais vão de `0000` a `0004`, e o catálogo tem 1.000 palavras. Para um alvo novo, a publicação do catálogo requer uma identificação explícita e revisada do ambiente, ou uma cópia verificada do catálogo já publicado a partir de uma base sem dados pessoais. Preserve a separação entre desenvolvimento, Preview e produção.
 
 ## Verificar o Preview e preparar promoção
 
@@ -36,6 +37,6 @@ Antes de publicar no Preview, confirme nome e ID da branch de Neon exclusiva e s
 
 ## Liberação do schema
 
-A migration `0003_study_word_sources.sql` precisa estar aplicada no banco-alvo antes do código que a usa. Sem ela, a criação de exercícios falha.
+A migration `0003_study_word_sources.sql` precisa estar aplicada no banco-alvo antes do código que a usa. Sem ela, a criação de exercícios falha. O mesmo vale para `0004_password_reset_requests.sql`: sem ela, a exclusão de contas e a recuperação de senha falham. Ela só cria uma tabela e um índice.
 
 O `buildCommand` de `vercel.json` executa antes `scripts/check-deploy-database.mjs`, uma verificação somente leitura. Ela registra no log do build o banco, o ID da branch Neon, as migrations e o total de palavras, e falha se faltar migration ou catálogo.

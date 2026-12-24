@@ -8,6 +8,7 @@ O servidor usa Better Auth e a API HTTP do Resend. Configurar no ambiente local 
 - BETTER_AUTH_SECRET estável, aleatório e exclusivo do ambiente.
 - RESEND_API_KEY com permissão de envio.
 - AUTH_EMAIL_FROM com um remetente em domínio verificado no Resend.
+- CRON_SECRET aleatório, com 32 caracteres ou mais, para o reprocessamento da fila de recuperação.
 
 Não colocar esses segredos em NEXT_PUBLIC_*. Desativar rastreamento de cliques nos e-mails de autenticação. Sem remetente e chave, o envio fica indisponível. A resposta genérica de recuperação não confirma a existência de uma conta. A aceitação pelo provedor não comprova chegada à caixa postal.
 
@@ -15,9 +16,23 @@ Em /login, escolher “Esqueci minha senha”. O link de redefinição vale 30 m
 
 Repetir um link de confirmação já usado responde com sucesso, sem alterar a conta nem abrir sessão: o token é assinado, não armazenado. O token de redefinição é de uso único.
 
-Pendente antes de ligar o provedor: o servidor espera o envio terminar antes de responder. Na recuperação, o conteúdo da resposta é igual, mas uma conta existente demora mais. No pedido de confirmação sem sessão, uma falha do provedor devolve erro só quando a conta existe e não foi confirmada.
+Só quem está na conta pode pedir a confirmação, e somente para o próprio endereço, lido da sessão no servidor. Sem sessão, a resposta é 401 para qualquer endereço.
 
-`src/server/auth/mail-flows.test.ts` cobre os dois fluxos em `npm test`, com a configuração real do Better Auth, banco em memória e rede interceptada. Não usa credenciais nem envia mensagens. Não substitui a verificação no PostgreSQL nem o recebimento real.
+### Fila de recuperação de senha
+
+O pedido de recuperação grava uma linha em `password_reset_requests` e responde. Isso é igual para qualquer endereço. Procurar a conta, criar o token e chamar o Resend acontece depois, a partir da linha (`src/server/auth/password-reset-queue.ts`). Por isso o tempo de resposta não depende de a conta existir. A fila guarda o endereço digitado, nunca um token. A linha é apagada quando o provedor aceita a mensagem ou quando não há conta.
+
+- **Primeira tentativa:** logo após a resposta, com `after()` do Next.js. É "best-effort": se a instância parar, a tentativa se perde, mas a linha continua na fila.
+- **Novas tentativas:** cada pedido de recuperação e `GET /api/cron/password-resets` processam o que estiver vencido. São até 5 tentativas, com esperas mínimas de 1, 5, 30 e 120 minutos. A rota exige `Authorization: Bearer <CRON_SECRET>`.
+- **Agendamento:** `vercel.json` agenda uma chamada por dia, o máximo do plano Hobby, e a Vercel só executa agendamentos em produção. Sem outro pedido no intervalo, uma nova tentativa pode demorar até um dia. Um intervalo menor exige o plano Pro ou um agendador externo. No Preview, chamar a rota manualmente.
+- **Concorrência:** cada linha é reservada de forma atômica por 2 minutos. Se o processo morrer entre a aceitação do provedor e a exclusão da linha, a pessoa pode receber dois links. Nenhum pedido é descartado em silêncio.
+- **Desistência:** após a quinta falha, a linha fica como `failed` por 7 dias e o log registra seu identificador, sem o endereço nem a causa. Para tentar de novo, depois de corrigir o provedor: `update password_reset_requests set status='pending', attempts=0, next_attempt_at=now() where status='failed';`
+
+O token só nasce no envio, então os 30 minutos contam a partir dele. A entrega na caixa postal continua dependendo do provedor.
+
+Limite conhecido: o envio usa o mesmo processo e a mesma conexão de banco que atendem outras requisições. Uma medição muito precisa, na mesma instância e no instante exato em que um envio termina, ainda poderia notar uma consulta a mais.
+
+`src/server/auth/mail-flows.test.ts` cobre os dois fluxos e a fila em `npm test`, com a configuração real do Better Auth, banco em memória e rede interceptada. Não usa credenciais nem envia mensagens. Não substitui a verificação no PostgreSQL nem o recebimento real.
 
 ## Senha e exclusão de conta
 

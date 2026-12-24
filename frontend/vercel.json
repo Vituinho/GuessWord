@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "buildCommand": "node scripts/check-deploy-database.mjs && npm run build -- --webpack"
+  "buildCommand": "node scripts/check-deploy-database.mjs && npm run build -- --webpack",
+  "crons": [{ "path": "/api/cron/password-resets", "schedule": "0 9 * * *" }]
 }

@@ -15,7 +15,7 @@ export default async function SettingsPage() {
       <section className="gw-panel">
         <h2>Perfil</h2>
         <p>{user.email}</p>
-        {user.emailVerified ? <p role="status">E-mail confirmado.</p> : mailReady && <MailForm mode="verify" email={user.email} />}
+        {user.emailVerified ? <p role="status">E-mail confirmado.</p> : <MailForm mode="verify" ready={mailReady} />}
         <EditName name={user.name} />
       </section>
       <section className="gw-panel" id="meta">
