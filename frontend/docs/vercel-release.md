@@ -35,6 +35,22 @@ Antes de publicar no Preview, confirme nome e ID da branch de Neon exclusiva e s
 - Antes de qualquer alteração em produção, confirme a identidade do banco, seu journal Drizzle, esquema e inventário. Registre um ponto de recuperação anterior. Determine se os dados existentes já pertencem à V2 ou ao Laravel. Um ambiente legado exige um plano próprio de transferência de dados.
 - Após a aprovação de promoção, aplique somente as migrations necessárias por Drizzle e preserve o catálogo e os registros existentes. Confirme que a revisão aprovada é a servida no domínio público. Mantenha o deployment anterior disponível para reversão do código.
 
+## Agendamento da fila de recuperação
+
+`vercel.json` cria o Schedule `password-resets`, que chama `GET /api/cron/password-resets` a cada 15 minutos com `Authorization: Bearer <CRON_SECRET>`. A Vercel usa o valor de `CRON_SECRET` do deployment atual: ao trocar o segredo, faça outro deploy. Sem o segredo, a rota responde 401 e não acessa o banco.
+
+- **Produção:** o Schedule começa ativo assim que o deployment vira produção.
+- **Preview:** começa inativo. Para testar com contas sintéticas, execute uma vez, ou ative por uma hora. O comando precisa do `--git-branch`: sem ele, a CLI age em produção.
+
+```bash
+vercel schedules invoke password-resets --git-branch feat/guessword-v2-foundation
+vercel schedules enable password-resets --git-branch feat/guessword-v2-foundation --for 1h
+```
+
+A documentação consultada não diz se a chamada passa pela proteção de deployment do Preview. Confirme no histórico de execuções que a rota respondeu 200.
+
+**Consumo:** um ambiente ativo faz até 2.976 execuções em um mês de 31 dias, e o Hobby permite [5.000 por período](https://vercel.com/docs/schedules/limits). Produção e Preview ativos o mês inteiro passam do limite, e as execuções excedentes são ignoradas. Cada execução também acorda o banco. Com suspensão após 5 minutos e 0,25 CU, isso consome cerca de 62 das [100 CU-horas mensais do plano gratuito do Neon](https://neon.com/docs/introduction/plans), antes do uso normal. Se o limite acabar, o Neon suspende o banco até o próximo período. Confira o plano e o consumo antes de ativar em produção. Um intervalo maior reduz esse custo.
+
 ## Liberação do schema
 
 A migration `0003_study_word_sources.sql` precisa estar aplicada no banco-alvo antes do código que a usa. Sem ela, a criação de exercícios falha. O mesmo vale para `0004_password_reset_requests.sql`: sem ela, a exclusão de contas e a recuperação de senha falham. Ela só cria uma tabela e um índice.

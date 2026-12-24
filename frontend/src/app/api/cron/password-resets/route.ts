@@ -7,7 +7,7 @@ export const maxDuration = 60;
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
-/** Retries stored recovery requests. Called by Vercel Cron, or by an operator with the same secret. */
+/** Retries stored recovery requests. Called by the schedule in vercel.json, or by an operator with the same secret. */
 export async function GET(request: Request): Promise<Response> {
   const headers = { "Cache-Control": "no-store" };
   const secret = process.env.CRON_SECRET;

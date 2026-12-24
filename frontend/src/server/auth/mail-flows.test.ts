@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import vercel from "../../../vercel.json";
 import { beforeEach, expect, it, vi } from "vitest";
 
 // The real auth configuration, guard and mail module run here. Only the two edges are replaced:
@@ -36,13 +37,21 @@ const { GET: cron } = await import("@/app/api/cron/password-resets/route");
 
 const MINUTE = 60_000;
 const outbox: { to: string[]; link: URL }[] = [];
+/** Messages the provider really sent: it repeats its answer, and sends nothing, for a known key. */
+const delivered: { to: string[]; link: URL }[] = [];
+const keys = new Map<string, string>();
 let providerStatus = 200;
 let providerDelay = 0;
+/** The provider sends the message, but its answer never arrives. */
+let answerLost = false;
 let addresses = 0;
 
 beforeEach(() => {
   for (const rows of Object.values(store)) rows.length = 0;
   outbox.length = 0;
+  delivered.length = 0;
+  keys.clear();
+  answerLost = false;
   providerStatus = 200;
   providerDelay = 0;
   background.length = 0;
@@ -52,8 +61,15 @@ beforeEach(() => {
     if (url !== "https://api.resend.com/emails") throw new Error("Unexpected network request in a test");
     if (providerDelay) await new Promise(resolve => setTimeout(resolve, providerDelay));
     const message = JSON.parse(String(init.body)) as { to: string[]; text: string };
-    outbox.push({ to: message.to, link: new URL(message.text.match(/https:\S+/)![0]) });
-    return Response.json({ id: randomUUID() }, { status: providerStatus });
+    const sent = { to: message.to, link: new URL(message.text.match(/https:\S+/)![0]) };
+    outbox.push(sent);
+    if (providerStatus !== 200) return Response.json({}, { status: providerStatus });
+    const key = new Headers(init.headers).get("idempotency-key");
+    if (key && keys.has(key) && keys.get(key) !== init.body) return Response.json({ name: "invalid_idempotent_request" }, { status: 409 });
+    if (!key || !keys.has(key)) delivered.push(sent);
+    if (key) keys.set(key, String(init.body));
+    if (answerLost) throw new Error("The connection was closed");
+    return Response.json({ id: randomUUID() });
   });
 });
 
@@ -183,6 +199,117 @@ it("sends one message when two workers find the same request", async () => {
   expect(outbox).toHaveLength(1);
 });
 
+it("shares a backlog between overlapping runs without repeating or losing a request", async () => {
+  const owners = [];
+  for (let index = 0; index < 7; index++) owners.push(await register());
+  for (const { email } of owners) await askReset(email);
+  background.length = 0;
+  providerDelay = 5;
+  const runs = await Promise.all(Array.from({ length: 4 }, () => runCron()));
+  expect(runs.reduce((sum, run) => sum + run.body.claimed, 0)).toBe(7);
+  expect(outbox.map(message => message.to[0]).sort()).toEqual(owners.map(({ email }) => email).sort());
+  expect(queued()).toHaveLength(0);
+});
+
+it("repeats the same message when the provider's answer was lost, so only one is sent", async () => {
+  const owner = await register();
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  answerLost = true;
+  await requestReset(owner.email);
+  log.mockRestore();
+  const token = tokenOf(outbox[0]);
+  const { expiresAt } = store.verification[0];
+  expect(queued()).toMatchObject([{ status: "pending", attempts: 1 }]);
+  expect(JSON.stringify(queued())).not.toContain(token); // The queue cannot open the account.
+
+  answerLost = false;
+  advance(15 * MINUTE);
+  expect((await runCron()).body).toMatchObject({ claimed: 1, retrying: 0 });
+  expect(outbox.map(tokenOf)).toEqual([token, token]);
+  expect([delivered.length, keys.size, queued().length]).toEqual([1, 1, 0]);
+  expect(store.verification).toMatchObject([{ expiresAt }]); // Repeated, not extended.
+  expect((await reset(token, secret())).status).toBe(200);
+});
+
+it("sends one message when a stalled worker finishes after another took over", async () => {
+  const owner = await register();
+  await askReset(owner.email);
+  providerDelay = 100;
+  const stalled = runBackground();
+  await vi.waitFor(() => expect(store.verification).toHaveLength(1));
+  advance(3 * MINUTE);
+  expect((await runCron()).body.claimed).toBe(1);
+  await stalled;
+  expect([outbox.length, delivered.length, keys.size, queued().length]).toEqual([2, 1, 1, 0]);
+});
+
+it("never brings a used or expiring link back: the retry gets another link and key", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  for (const [wait, use] of [[2, true], [21, false]] as const) {
+    const owner = await register();
+    outbox.length = 0;
+    keys.clear();
+    answerLost = true;
+    await requestReset(owner.email);
+    const first = tokenOf(outbox[0]);
+    if (use) expect((await reset(first, secret())).status).toBe(200);
+    answerLost = false;
+    advance(wait * MINUTE);
+    expect((await runCron()).body.claimed).toBe(1);
+    const second = tokenOf(outbox[1]);
+    expect(second).not.toBe(first);
+    expect(keys.size).toBe(2);
+    if (use) expect((await reset(first, secret())).body.code).toBe("INVALID_TOKEN");
+    advance(29 * MINUTE); // The new link has its full validity.
+    expect((await reset(second, secret())).status).toBe(200);
+  }
+  log.mockRestore();
+});
+
+it("discards the link of a message the provider refused, and starts the next attempt afresh", async () => {
+  const owner = await register();
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  providerStatus = 422;
+  await requestReset(owner.email);
+  log.mockRestore();
+  expect(store.verification).toHaveLength(0);
+  providerStatus = 200;
+  advance(2 * MINUTE);
+  await runCron();
+  expect(tokenOf(outbox[1])).not.toBe(tokenOf(outbox[0]));
+  expect([delivered.length, store.verification.length, queued().length]).toEqual([1, 1, 0]);
+});
+
+it("uses a different key for every request", async () => {
+  const owner = await register();
+  await requestReset(owner.email);
+  await requestReset(owner.email);
+  expect([delivered.length, keys.size, new Set(outbox.map(tokenOf)).size]).toEqual([2, 2, 2]);
+  for (const key of keys.keys()) expect(key).toMatch(/^password-reset\/\w+\/1$/);
+});
+
+it("waits 1, 5, 25 and 115 minutes between attempts", async () => {
+  const owner = await register();
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  providerStatus = 500;
+  await requestReset(owner.email);
+  for (const wait of [1, 5, 25, 115]) {
+    expect((queued()[0].nextAttemptAt as Date).getTime() - Date.now()).toBe(wait * MINUTE);
+    advance(wait * MINUTE - 1);
+    expect((await runCron()).body.claimed).toBe(0);
+    advance(1);
+    expect((await runCron()).body.claimed).toBe(1);
+  }
+  log.mockRestore();
+  expect(queued()).toMatchObject([{ status: "failed", attempts: 5 }]);
+});
+
+it("is scheduled once, every 15 minutes, with the method the route answers", () => {
+  // A cron job next to the schedule would run the route twice.
+  expect(vercel).not.toHaveProperty("crons");
+  expect(Object.values(vercel.schedules)).toEqual([{ schedule: "*/15 * * * *", path: "/api/cron/password-resets", requestMethod: "GET" }]);
+});
+
 it("gives up after five attempts, keeps the request for a week, and can be told to try again", async () => {
   const owner = await register();
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -195,9 +322,10 @@ it("gives up after five attempts, keeps the request for a week, and can be told 
 
   providerStatus = 200;
   const failed = { ...queued()[0] };
-  Object.assign(queued()[0], { status: "pending", attempts: 0 }); // The documented operator action.
+  Object.assign(queued()[0], { status: "pending" }); // The documented operator action: one more attempt.
   expect((await runCron()).body.claimed).toBe(1);
-  expect([outbox.length, queued().length]).toEqual([6, 0]);
+  expect([outbox.length, delivered.length, queued().length]).toEqual([6, 1, 0]);
+  expect(new Set(outbox.map(tokenOf)).size).toBe(6);
 
   queued().push(failed);
   advance(8 * 24 * 60 * MINUTE);
