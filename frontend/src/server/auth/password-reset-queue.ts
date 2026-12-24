@@ -11,8 +11,8 @@ const DAY = 24 * 60 * MINUTE;
 /** Longer than one delivery can take. A worker that dies gives the request back after this. */
 const LEASE = 2 * MINUTE;
 /**
- * Minimum waits. New requests and the 15-minute schedule pick up what is due. The longer waits end
- * a little before a multiple of 15, so that a request does not just miss a run.
+ * Minimum waits. New requests and the 30-minute schedule pick up what is due. The longer waits end
+ * a little before a multiple of 30, so that a request does not just miss a run.
  */
 const RETRY_AFTER = [1, 5, 25, 115].map(minutes => minutes * MINUTE);
 const MAX_ATTEMPTS = RETRY_AFTER.length + 1;

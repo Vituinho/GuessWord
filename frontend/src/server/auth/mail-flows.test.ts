@@ -304,10 +304,49 @@ it("waits 1, 5, 25 and 115 minutes between attempts", async () => {
   expect(queued()).toMatchObject([{ status: "failed", attempts: 5 }]);
 });
 
-it("is scheduled once, every 15 minutes, with the method the route answers", () => {
+// On the Hobby plan a run starts up to 15 minutes after its mark, so runs are 15 to 45 minutes apart.
+it.each([
+  { runs: [30, 60, 90, 120, 150, 180, 210, 240], attempts: [30, 60, 90, 210] },
+  { runs: [15, 60, 75, 120, 135, 180, 195, 240, 255], attempts: [15, 60, 120, 240] },
+  { runs: [45, 60, 105, 120, 165, 180, 225, 240], attempts: [45, 60, 105, 225] },
+])("makes each of the five attempts once with runs at $runs minutes", async ({ runs, attempts }) => {
+  const owner = await register();
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  providerStatus = 500;
+  await requestReset(owner.email);
+  const start = Date.now();
+  const made = [];
+  for (const minute of runs) {
+    vi.setSystemTime(start + minute * MINUTE);
+    // Every run is delivered twice, which the platform does not rule out.
+    const twice = await Promise.all([runCron(), runCron()]);
+    const claimed = twice[0].body.claimed + twice[1].body.claimed;
+    expect(claimed).toBeLessThanOrEqual(1);
+    if (claimed) made.push(minute);
+  }
+  log.mockRestore();
+  expect(made).toEqual(attempts);
+  expect(outbox).toHaveLength(5);
+  expect(queued()).toMatchObject([{ status: "failed", attempts: 5 }]);
+});
+
+it.each([15, 45])("finishes a request whose worker died, in the next run %i minutes later", async minutes => {
+  const owner = await register();
+  await askReset(owner.email);
+  background.length = 0;
+  Object.assign(queued()[0], { attempts: 1, nextAttemptAt: new Date(Date.now() + 2 * MINUTE) });
+  advance(minutes * MINUTE);
+  const twice = await Promise.all([runCron(), runCron()]);
+  expect(twice[0].body.claimed + twice[1].body.claimed).toBe(1);
+  expect([delivered.length, queued().length]).toEqual([1, 0]);
+  advance(29 * MINUTE);
+  expect((await reset(tokenOf(delivered[0]), secret())).status).toBe(200);
+});
+
+it("is scheduled once, every 30 minutes, with the method the route answers", () => {
   // A cron job next to the schedule would run the route twice.
   expect(vercel).not.toHaveProperty("crons");
-  expect(Object.values(vercel.schedules)).toEqual([{ schedule: "*/15 * * * *", path: "/api/cron/password-resets", requestMethod: "GET" }]);
+  expect(Object.values(vercel.schedules)).toEqual([{ schedule: "*/30 * * * *", path: "/api/cron/password-resets", requestMethod: "GET" }]);
 });
 
 it("gives up after five attempts, keeps the request for a week, and can be told to try again", async () => {

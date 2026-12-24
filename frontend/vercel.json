@@ -4,7 +4,7 @@
   "buildCommand": "node scripts/check-deploy-database.mjs && npm run build -- --webpack",
   "schedules": {
     "password-resets": {
-      "schedule": "*/15 * * * *",
+      "schedule": "*/30 * * * *",
       "path": "/api/cron/password-resets",
       "requestMethod": "GET"
     }
