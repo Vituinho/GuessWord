@@ -10,6 +10,7 @@ Plataforma para estudar vocabulário em inglês do A1 ao C2, com exercícios de 
 ## O que funciona
 
 - **Conta:** cadastro, login, logout, sessão persistente e páginas protegidas. Cada usuário só acessa os próprios dados.
+- **Recuperação de conta:** 10 códigos de uso único, gerados em Configurações, permitem criar outra senha sem depender de e-mail. [Detalhes](frontend/docs/account-and-learning.md#códigos-de-recuperação).
 - **Senha e exclusão:** em Configurações, o usuário troca a senha (os outros dispositivos são desconectados) ou exclui a conta e todos os seus dados, sempre confirmando a senha. [Detalhes](frontend/docs/account-and-learning.md#senha-e-exclusão-de-conta).
 - **Estudo:** exercícios de 20 segundos, com ou sem dicas (primeira letra e, na metade do tempo, a segunda). Sessões de 5, 10, 20, 30 ou 50 palavras sorteadas do nível atual, das palavras conhecidas ou das erradas, além da fila de revisões vencidas.
 - **Correção:** o acerto avança sozinho após 1 segundo. O erro fica 5 segundos na tela e o avanço pausa se o usuário interagir com a explicação.
@@ -58,8 +59,8 @@ Preencha o `.env.local` (ignorado pelo Git) com os valores do ambiente de desenv
 | `BETTER_AUTH_URL` | Origem exata da aplicação, como `http://localhost:3000` |
 | `BETTER_AUTH_SECRET` | Segredo aleatório, exclusivo do ambiente, com 32 caracteres ou mais |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Opcional, em par, para login pelo Google |
-| `RESEND_API_KEY`, `AUTH_EMAIL_FROM` | Opcional, em par, para recuperação de senha e confirmação de e-mail |
-| `CRON_SECRET` | Necessário junto com o Resend; protege o reprocessamento da fila de recuperação |
+| `RESEND_API_KEY`, `AUTH_EMAIL_FROM` | Opcional, em par, para também recuperar a senha e confirmar o endereço por e-mail |
+| `CRON_SECRET` | Protege a tarefa agendada de limpeza e de reenvio; obrigatório em produção |
 
 Sem `BETTER_AUTH_URL` e `BETTER_AUTH_SECRET` o build falha.
 
@@ -75,7 +76,7 @@ Somente a branch Neon `guessword-v2-dev` (banco `neondb`, ID `br-holy-shape-b6jo
 
 ### Migrations
 
-O schema fica em `frontend/src/server/db/schema.ts` e as migrations em `frontend/drizzle/migrations/` (atualmente `0000` a `0004`).
+O schema fica em `frontend/src/server/db/schema.ts` e as migrations em `frontend/drizzle/migrations/` (atualmente `0000` a `0005`).
 
 ```powershell
 npm run db:generate
@@ -168,7 +169,7 @@ Um push na branch `feat/guessword-v2-foundation` gera um Preview no projeto Verc
 
 O build de Production recusa a publicação enquanto faltarem os três primeiros itens. O passo a passo está no [guia de operação](frontend/docs/operacao.md).
 
-- Provedor de e-mail com domínio verificado: sem ele não há recuperação de senha nem confirmação de e-mail.
+- Migration `0005_recovery_codes` na branch de produção.
 - Dados do responsável em `frontend/src/config/legal.json` e revisão jurídica dos textos.
 - Variáveis de Production, criadas por `scripts/setup-production-env.mjs`.
 - Antes de habilitar o login pelo Google: reautenticação para contas sem senha própria, que hoje não conseguem se excluir.

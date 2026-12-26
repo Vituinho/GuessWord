@@ -24,7 +24,7 @@ Um deploy feito pela linha de comando deixou o endereço estável fixado manualm
 | `DATABASE_URL` | URL pooled de um banco Neon exclusivo do Preview | URL pooled do Neon de produção |
 | `BETTER_AUTH_URL` | Origem HTTPS estável do Preview | `https://guessword-pi.vercel.app` |
 | `BETTER_AUTH_SECRET` | Segredo exclusivo do Preview | Segredo exclusivo de produção |
-| `CRON_SECRET` | Segredo exclusivo, junto com o Resend | Segredo exclusivo, junto com o Resend |
+| `CRON_SECRET` | Segredo exclusivo, para executar a tarefa agendada | Segredo exclusivo, obrigatório |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Par opcional e separado, com callback no Preview | Par de produção, quando habilitado |
 
 Configure as variáveis pelo painel da Vercel, no escopo do ambiente correspondente. Se habilitar Google, registre o callback `/api/auth/callback/google` na origem exata de cada ambiente. O login por e-mail funciona independentemente do Google. Para Drizzle Kit, mantenha `DATABASE_URL_UNPOOLED` na execução administrativa e use a conexão direta do mesmo ambiente-alvo.
@@ -35,7 +35,7 @@ Antes de publicar no Preview, confirme nome e ID da branch de Neon exclusiva e s
 
 - Confirme o build no histórico da Vercel e acesse `/api/health`. Verifique cadastro, login, logout, isolamento, exercícios, biblioteca, revisões e persistência em uma conta temporária no Preview. Se Google estiver habilitado, teste também o callback real.
 - Antes de qualquer alteração em produção, confirme a identidade do banco, seu journal Drizzle, esquema e inventário. Registre um ponto de recuperação anterior. Determine se os dados existentes já pertencem à V2 ou ao Laravel. Um ambiente legado exige um plano próprio de transferência de dados.
-- Após a aprovação, siga o [roteiro de lançamento](operacao.md#lançamento). As cinco migrations e o catálogo já estão na branch de produção. Confirme que a revisão aprovada é a servida no domínio público. Mantenha o deployment anterior disponível para reversão do código.
+- Após a aprovação, siga o [roteiro de lançamento](operacao.md#lançamento). O catálogo e as migrations `0000` a `0004` já estão na branch de produção; a `0005` ainda não. Confirme que a revisão aprovada é a servida no domínio público. Mantenha o deployment anterior disponível para reversão do código.
 
 ## Agendamento da fila de recuperação
 
@@ -55,7 +55,7 @@ A documentação consultada não diz se a chamada passa pela proteção de deplo
 
 ## Liberação do schema
 
-A migration `0003_study_word_sources.sql` precisa estar aplicada no banco-alvo antes do código que a usa. Sem ela, a criação de exercícios falha. O mesmo vale para `0004_password_reset_requests.sql`: sem ela, a exclusão de contas e a recuperação de senha falham. Ela só cria uma tabela e um índice.
+A migration `0003_study_word_sources.sql` precisa estar aplicada no banco-alvo antes do código que a usa. Sem ela, a criação de exercícios falha. O mesmo vale para `0004_password_reset_requests.sql`: sem ela, a exclusão de contas e a recuperação de senha falham. Ela só cria uma tabela e um índice. A `0005_recovery_codes.sql` cria a tabela dos códigos de recuperação: sem ela, o painel e as configurações falham.
 
 O `buildCommand` de `vercel.json` executa antes `scripts/check-deploy-database.mjs`, uma verificação somente leitura. Ela registra no log do build o banco, o ID da branch Neon, as migrations e o total de palavras, e falha se faltar migration ou catálogo. Também falha se o próprio banco informar uma branch diferente da autorizada para o ambiente, definida em `scripts/deploy-target.mjs`:
 

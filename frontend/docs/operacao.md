@@ -4,7 +4,7 @@ Guia para quem mantém o site: ambientes, lançamento, reversão, backup e rotin
 
 ## Visão geral
 
-O navegador fala com uma aplicação Next.js na Vercel, que executa em São Paulo (`gru1`). Ela usa o Better Auth para contas, o Drizzle para o banco PostgreSQL no Neon, também em São Paulo, e o Resend para e-mails. O diretório `backend/` (Laravel) pertence à V1 e não é usado.
+O navegador fala com uma aplicação Next.js na Vercel, que executa em São Paulo (`gru1`). Ela usa o Better Auth para contas e o Drizzle para o banco PostgreSQL no Neon, também em São Paulo. A recuperação de conta usa [códigos](account-and-learning.md#códigos-de-recuperação), sem e-mail. O Resend é uma integração opcional, hoje desligada. O diretório `backend/` (Laravel) pertence à V1 e não é usado.
 
 | | Production | Preview e desenvolvimento |
 |---|---|---|
@@ -23,8 +23,8 @@ As duas branches ficam no projeto Neon `long-band-55477868`, banco `neondb`. O b
 | `BETTER_AUTH_SECRET` | aleatório, exclusivo de Production | script |
 | `BETTER_AUTH_URL` | `https://guessword-pi.vercel.app` | script |
 | `CRON_SECRET` | aleatório, exclusivo de Production | script |
-| `RESEND_API_KEY` | chave com permissão apenas de envio | você digita |
-| `AUTH_EMAIL_FROM` | `GuessWord <conta@seu-dominio>` | você digita |
+| `RESEND_API_KEY` | opcional: chave com permissão apenas de envio | você digita, com `--email` |
+| `AUTH_EMAIL_FROM` | opcional: `GuessWord <conta@seu-dominio>` | você digita, com `--email` |
 
 Não crie `DATABASE_URL_UNPOOLED` na Vercel: a conexão direta serve só para tarefas administrativas. `NEXT_PUBLIC_API_URL` pertence à V1 e deve ficar enquanto a V1 puder ser reativada.
 
@@ -38,7 +38,7 @@ node scripts/setup-production-env.mjs
 
 O script cria só o que falta. Não substitui, não remove, não mostra valores e não inicia deploy. Trocar `BETTER_AUTH_SECRET` depois do lançamento desconecta todos os usuários e invalida links pendentes.
 
-O build de Production também para se faltar uma dessas variáveis ou um campo de `src/config/legal.json`. Assim, um push antecipado na `main` não substitui a V1 por uma versão incompleta.
+O build de Production também para se faltar uma das quatro primeiras variáveis, se só uma das duas do Resend existir ou se `src/config/legal.json` tiver um campo em branco. Assim, um push antecipado na `main` não substitui a V1 por uma versão incompleta.
 
 ## Informações legais
 
@@ -54,18 +54,20 @@ Preencha `src/config/legal.json`. Enquanto um campo for `null`, as páginas most
 
 Os textos descrevem o que o sistema faz hoje. Não são parecer jurídico: peça a revisão de um advogado, principalmente sobre idade mínima, bases legais e transferência internacional.
 
-## Resend
+## Resend (opcional)
+
+Não é necessário para lançar. Use somente um domínio do próprio GuessWord ou seu, nunca o de outra empresa.
 
 1. Crie a conta, adicione um domínio seu e publique os registros DNS que o painel mostrar.
 2. Espere o domínio aparecer como verificado. O subdomínio `vercel.app` não pode ser verificado, porque o DNS não é seu.
 3. Crie uma chave com permissão apenas de envio. Mantenha o rastreamento de cliques desativado.
-4. Informe a chave e o remetente no script de variáveis.
+4. Informe a chave e o remetente com `node scripts/setup-production-env.mjs --email` e faça outro deploy.
 
-Sem domínio verificado, a recuperação de senha não funciona para os usuários. O plano gratuito permite [100 e-mails por dia e 3.000 por mês](https://resend.com/docs/knowledge-base/account-quotas-and-limits). Para testar sem escrever a ninguém, use os [destinatários oficiais](https://resend.com/docs/dashboard/emails/send-test-emails), como `delivered@resend.dev`.
+O plano gratuito permite [100 e-mails por dia e 3.000 por mês](https://resend.com/docs/knowledge-base/account-quotas-and-limits). Para testar sem escrever a ninguém, use os [destinatários oficiais](https://resend.com/docs/dashboard/emails/send-test-emails), como `delivered@resend.dev`.
 
 ## Lançamento
 
-Pré-requisitos: variáveis criadas, `legal.json` preenchido, backup feito e ensaiado, suíte verde e Preview conferido.
+Pré-requisitos: variáveis criadas, `legal.json` preenchido, backup feito e ensaiado, **migration `0005` aplicada em produção**, suíte verde e Preview conferido.
 
 A Vercel [promove um Preview refazendo o build, mas promove um build de Production em espera sem refazê-lo](https://vercel.com/docs/deployments/promoting-a-deployment). O caminho escolhido é o segundo: testar exatamente o que vai ao ar.
 
@@ -74,7 +76,7 @@ A Vercel [promove um Preview refazendo o build, mas promove um build de Producti
 3. No log do build, confira `Environment production` e `br-twilight-scene-b60nxwsh`.
 4. Abra o endereço gerado e confira `/api/health`, `/login` e as páginas legais. Login e cadastro só funcionam no domínio oficial, porque Production confia apenas em `BETTER_AUTH_URL`. **Não use o smoke test aqui: o banco é o real.**
 5. Promova esse build: `vercel promote <url-do-build> --scope vituinhos-projects`.
-6. No domínio oficial, crie uma conta sua, responda um exercício, recupere a senha e exclua a conta.
+6. No domínio oficial, crie uma conta sua, responda um exercício, gere os códigos, recupere a senha com um deles e exclua a conta.
 7. Em **Schedules**, confirme que `password-resets` está ativo e que a próxima execução respondeu 200.
 8. Reative a atribuição automática só quando quiser que todo push na `main` publique.
 
@@ -98,7 +100,7 @@ Reverta se o login ou o cadastro falharem para todos, se houver perda ou mistura
 
 ### Migrations
 
-São cinco (`0000` a `0004`), já aplicadas nas duas branches. Para uma nova: gere, aplique em desenvolvimento, teste, faça backup de produção, aplique em produção com a conexão direta e só então publique o código. O build recusa código com migration pendente. Prefira mudanças que a versão anterior tolere, para manter a reversão possível.
+São seis (`0000` a `0005`). A branch de desenvolvimento tem todas. **A de produção tem cinco: falta a `0005_recovery_codes`**, que só cria uma tabela vazia e precisa de autorização. Até lá, o build de Production recusa este código. Para uma nova: gere, aplique em desenvolvimento, teste, faça backup de produção, aplique em produção com a conexão direta e só então publique o código. O build recusa código com migration pendente. Prefira mudanças que a versão anterior tolere, para manter a reversão possível.
 
 ### Backup
 
@@ -144,7 +146,7 @@ Veja [Conta e aprendizagem](account-and-learning.md#fila-de-recuperação-de-sen
 | Neon | 100 CU-horas por mês no projeto, somando as duas branches | a tarefa agendada sozinha usa cerca de 31 |
 | Neon | 1 GB por branch | menos de 20 MB hoje |
 | Vercel Schedules | 5.000 execuções por período | até 1.488 por ambiente ativo |
-| Resend | 100 e-mails por dia | um por recuperação ou confirmação |
+| Resend | 100 e-mails por dia | nenhum, enquanto estiver desligado |
 
 Com 0,25 CU, 100 CU-horas equivalem a 400 horas de banco acordado por mês. Quando acabam, o Neon [suspende o banco até o período seguinte](https://neon.com/docs/introduction/plans), e o site para. Em cerca de 70% do consumo, escolha: aumentar o intervalo da tarefa, evitar testes na branch de desenvolvimento ou contratar um plano. O plano Hobby da Vercel é para uso pessoal, não comercial.
 
@@ -154,15 +156,15 @@ Com 0,25 CU, 100 CU-horas equivalem a 400 horas de banco acordado por mês. Quan
 2. Vercel: **Logs**, filtrando por erros. As mensagens não trazem dados pessoais.
 3. Neon: **Monitoring** e consumo do período.
 4. Se começou logo após um deploy, reverta primeiro e investigue depois.
-5. Só a recuperação de senha falhou: confira o domínio no Resend e a tabela `password_reset_requests`.
+5. Só a recuperação falhou: confira nos logs a rota `/api/auth/recovery-codes/recover`. Respostas 400 são códigos recusados e 429 é o limite por minuto. Se o Resend estiver ligado, confira também `password_reset_requests`.
 
 ## Primeiras 48 horas
 
 | Quando | Conferir |
 |---|---|
-| 0 a 15 min | `/api/health`, cadastro, login, um exercício, recuperação de senha, `/importar` em um navegador que usou a V1 |
-| 1 h | erros 5xx nos logs, duas execuções do Schedule com 200, `password_reset_requests` sem linhas `failed` |
-| 6 h | consumo do Neon, e-mails entregues e devolvidos no Resend, backup novo |
+| 0 a 15 min | `/api/health`, cadastro, login, um exercício, recuperação com código, `/importar` em um navegador que usou a V1 |
+| 1 h | erros 5xx nos logs, duas execuções do Schedule com 200 |
+| 6 h | consumo do Neon, backup novo |
 | 24 h | contas criadas, erros por rota, consumo do Neon projetado para o mês |
 | 48 h | mesma conferência, V1 ainda disponível para reversão, decisão de manter ou reverter |
 

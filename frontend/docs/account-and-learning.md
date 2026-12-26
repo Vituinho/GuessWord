@@ -1,6 +1,22 @@
 # Conta e aprendizagem
 
-## E-mail
+## Códigos de recuperação
+
+É a forma padrão de recuperar uma conta. Não usa e-mail nem serviço pago. Código em `src/server/auth/recovery-codes.ts`, tabela `recovery_codes` (migration `0005`).
+
+- **Geração:** em /configuracoes, com sessão ativa e a senha atual (`POST /api/auth/recovery-codes/generate`). São 10 códigos de 16 caracteres, com 80 bits aleatórios cada. Gerar de novo invalida todos os anteriores, na mesma transação.
+- **Exibição:** só a resposta da geração contém os códigos. O banco guarda um SHA-256 de cada um, combinado com o id da conta. O hash não usa `BETTER_AUTH_SECRET` de propósito: trocar esse segredo não pode invalidar a única forma de voltar à conta.
+- **Uso:** em /recuperar, com e-mail, código e nova senha (`POST /api/auth/recovery-codes/recover`). Maiúsculas, hifens e espaços não importam, e O, I e L valem 0, 1 e 1.
+- **Efeito:** uma única transação gasta o código, troca a senha, encerra todas as sessões e apaga links de redefinição pendentes. A pessoa não entra automaticamente. Os outros códigos continuam válidos.
+- **Enumeração:** conta inexistente, código errado, usado, substituído ou de outra conta recebem a mesma resposta, depois das mesmas consultas. A senha fraca é recusada antes de procurar a conta.
+- **Limite:** 5 pedidos por minuto por endereço de rede em cada rota. Não há bloqueio por conta: com 80 bits, adivinhar é inviável, e um bloqueio permitiria a um estranho impedir o dono de recuperar o acesso.
+- **Aviso:** o painel pede novos códigos quando restam 2 ou menos.
+
+Limites conhecidos: quem perde a senha **e** os códigos não tem como provar que é dono da conta. O cadastro ainda informa, pela API, que um e-mail já está em uso, porque sem e-mail não há outro canal para avisar. Trocar a senha não invalida os códigos: após um acesso indevido, gere novos também.
+
+## E-mail (opcional)
+
+Sem `RESEND_API_KEY` e `AUTH_EMAIL_FROM`, nada é enviado e as telas não oferecem links por e-mail. Com as duas, a recuperação por link e a confirmação de e-mail aparecem ao lado dos códigos, sem mudança de código.
 
 O servidor usa Better Auth e a API HTTP do Resend. Configurar no ambiente local privado:
 
@@ -53,6 +69,7 @@ As duas operações ficam em /configuracoes e usam os endpoints do Better Auth, 
 | Perfil, e-mail e meta diária (`users`) | Exclusão da linha |
 | Sessões e credenciais (`sessions`, `accounts`) | Na mesma transação |
 | Progresso, favoritos e níveis (`user_word_progress`, `user_level_progress`) | Cascade |
+| Códigos de recuperação (`recovery_codes`) | Cascade |
 | Desafios e tentativas (`study_sessions`, `study_attempts`) | Cascade |
 | Listas e itens (`vocabulary_lists`, `vocabulary_list_items`) | Cascade |
 | Pedidos pendentes de redefinição de senha (`verifications`) | Na mesma transação |
