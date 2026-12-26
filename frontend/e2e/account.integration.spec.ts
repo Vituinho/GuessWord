@@ -1,53 +1,9 @@
-import { randomInt, randomUUID } from "node:crypto";
-import { Pool } from "@neondatabase/serverless";
-import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import type { Pool } from "@neondatabase/serverless";
+import { expect, test, type BrowserContext } from "@playwright/test";
+import { cleanUp, developmentDatabase, device, password, register, signIn } from "./support/account";
 
 test.skip(process.env.GUESSWORD_NEON_INTEGRATION !== "1", "Requires the development branch");
-
-const password = () => `Gw-secret-${randomUUID()}`;
-
-/** One device: its own cookies and its own address for the persisted rate limit. */
-async function device(browser: Browser, baseURL: string) {
-  const context = await browser.newContext({
-    baseURL, viewport: { width: 375, height: 812 },
-    extraHTTPHeaders: { "x-forwarded-for": `198.18.${randomInt(256)}.${randomInt(1, 255)}` },
-  });
-  const post = (path: string, data: object, origin: string | null = baseURL) =>
-    context.request.post(path, { data, headers: origin ? { origin } : {} });
-  const session = async () => (await context.request.get("/api/auth/get-session")).json();
-  return { context, post, session };
-}
-
-async function register(browser: Browser, baseURL: string) {
-  const client = await device(browser, baseURL);
-  const account = { email: `gw-account-${randomUUID()}@example.com`, password: password() };
-  const response = await client.post("/api/auth/sign-up/email", { ...account, name: "Conta de teste" });
-  expect(response.status()).toBe(200);
-  return { ...client, ...account, id: (await response.json()).user.id as string };
-}
-
-async function signIn(browser: Browser, baseURL: string, email: string, secret: string) {
-  const client = await device(browser, baseURL);
-  const response = await client.post("/api/auth/sign-in/email", { email, password: secret });
-  return { ...client, status: response.status() };
-}
-
-async function developmentDatabase() {
-  const db = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
-  const { rows: [target] } = await db.query(
-    "select current_database()='neondb' and current_setting('neon.branch_id', true)='br-holy-shape-b6jokil2' as allowed");
-  expect(target.allowed).toBe(true);
-  return db;
-}
-
-async function cleanUp(db: Pool, users: { id: string; email: string }[], contexts: BrowserContext[]) {
-  for (const user of users) {
-    await db.query("delete from verifications where value=$1", [user.id]);
-    await db.query("delete from users where id=$1 and email=$2", [user.id, user.email]);
-  }
-  await Promise.all(contexts.map(context => context.close()));
-  await db.end();
-}
 
 /** Every row that belongs to one account. */
 async function owned(db: Pool, userId: string) {
@@ -305,4 +261,16 @@ test("every table that points at a user is removed with the user", async () => {
   } finally {
     await db.end();
   }
+});
+
+test("an account keeps at most 100 lists, even with simultaneous requests", async ({ browser, baseURL }) => {
+  const db = await developmentDatabase();
+  const owner = await register(browser, baseURL!);
+  try {
+    await db.query("insert into vocabulary_lists(user_id,name) select $1, 'Lista ' || n from generate_series(1,99) n", [owner.id]);
+    const answers = await Promise.all(["a", "b", "c"].map(name => owner.post("/api/vocabulary/lists", { name })));
+    expect(answers.map(answer => answer.status()).sort()).toEqual([201, 409, 409]);
+    const { rows: [{ total }] } = await db.query("select count(*)::int as total from vocabulary_lists where user_id=$1", [owner.id]);
+    expect(total).toBe(100);
+  } finally { await cleanUp(db, [owner], [owner.context]); }
 });

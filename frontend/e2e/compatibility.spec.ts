@@ -22,7 +22,7 @@ test("account, libraries, keyboard, exercise and progress", async ({ page, brows
     await page.goto("/login");
     await page.getByText("Esqueci minha senha").click();
     await expect(page.getByRole("heading", { name: "Recuperar senha" })).toBeVisible();
-    if (!process.env.RESEND_API_KEY) await expect(page.getByRole("main").getByText("ainda não está disponível")).toBeVisible();
+    if (!process.env.RESEND_API_KEY && !process.env.GW_MAIL_OUTBOX) await expect(page.getByRole("main").getByText("ainda não está disponível")).toBeVisible();
     await page.goto("/cadastro");
     await page.getByLabel("Nome", { exact: true }).fill("Teste");
     await page.getByLabel("E-mail").fill(email);

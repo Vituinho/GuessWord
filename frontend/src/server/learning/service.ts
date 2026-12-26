@@ -3,11 +3,11 @@ import {
   and,
   asc,
   count,
-  desc,
   eq,
+  gt,
   gte,
-  isNull,
   isNotNull,
+  isNull,
   lte,
   lt,
   notExists,
@@ -83,14 +83,17 @@ function eligibleWords(
 ) {
   const misses = tx.select({
     wordId: studyAttempts.wordId,
-    lastMiss: sql<Date>`max(${studyAttempts.createdAt}) filter (where not ${studyAttempts.correct} or ${studyAttempts.timedOut})`.as("last_miss"),
+    lastMiss: sql<Date | null>`max(${studyAttempts.createdAt}) filter (where not ${studyAttempts.correct} or ${studyAttempts.timedOut})`.as("last_miss"),
     lastPractice: sql<Date>`max(${studyAttempts.createdAt}) filter (where ${studySessions.practiceSource} = 'missed_words')`.as("last_practice"),
   }).from(studyAttempts).innerJoin(studySessions, eq(studyAttempts.sessionId, studySessions.id))
     .where(eq(studyAttempts.userId, userId)).groupBy(studyAttempts.wordId).as("misses");
 
+  // Mistakes imported from the first version have no date, so they come after the dated ones.
+  const lastMiss = sql`coalesce(${misses.lastMiss}, '-infinity'::timestamptz)`;
+
   const predicate = queue === "due_reviews" ? lte(userWordProgress.nextReviewAt, now)
     : source === "known_words" ? gte(userWordProgress.consecutiveCorrect, KNOWN_AFTER_CONSECUTIVE_CORRECT)
-    : source === "missed_words" ? isNotNull(misses.lastMiss)
+    : source === "missed_words" ? or(isNotNull(misses.lastMiss), gt(userWordProgress.incorrectAttempts, 0))
     : level ? and(eq(words.level, level), or(isNull(userWordProgress.userId),
       lt(userWordProgress.consecutiveCorrect, KNOWN_AFTER_CONSECUTIVE_CORRECT))) : sql`false`;
 
@@ -99,9 +102,9 @@ function eligibleWords(
   )) : undefined;
   const order = queue === "due_reviews" ? [asc(userWordProgress.nextReviewAt), asc(words.id)]
     : source === "missed_words" ? [
-      sql`case when ${misses.lastPractice} is null or ${misses.lastMiss} > ${misses.lastPractice} then 0 else 1 end`,
-      sql`case when ${misses.lastMiss} <= ${misses.lastPractice} then ${misses.lastPractice} end asc nulls first`,
-      desc(misses.lastMiss), asc(words.id),
+      sql`case when ${misses.lastPractice} is null or ${lastMiss} > ${misses.lastPractice} then 0 else 1 end`,
+      sql`case when ${lastMiss} <= ${misses.lastPractice} then ${misses.lastPractice} end asc nulls first`,
+      sql`${lastMiss} desc`, asc(words.id),
     ] : source === "known_words" ? [sql`random()`] : [
       sql`case when ${userWordProgress.nextReviewAt} <= ${now.toISOString()}::timestamptz then 0 else 1 end`,
       asc(sql`coalesce(${userWordProgress.attempts}, 0)`), sql`random()`,
@@ -423,9 +426,9 @@ async function recordStudyAnswer(
   });
 }
 
-type StudyTransaction = Parameters<Parameters<typeof withDbTransaction>[0]>[0];
+export type StudyTransaction = Parameters<Parameters<typeof withDbTransaction>[0]>[0];
 
-async function lockUser(tx: StudyTransaction, userId: string): Promise<void> {
+export async function lockUser(tx: StudyTransaction, userId: string): Promise<void> {
   const [user] = await tx.select({ id: users.id })
     .from(users)
     .where(eq(users.id, userId))
@@ -456,6 +459,17 @@ async function findCurrentLevel(
     .where(eq(userLevelProgress.userId, userId));
   const completed = new Set(rows.filter((row) => row.completedAt !== null).map((row) => row.level));
   return getCurrentLevel(completed);
+}
+
+/** Imported words may satisfy more than one level at once. */
+export async function completeReachedLevels(tx: StudyTransaction, userId: string, now: Date): Promise<void> {
+  await ensureInitialLevel(tx, userId, now);
+  for (let level = await findCurrentLevel(tx, userId); level;) {
+    await maybeCompleteLevel(tx, userId, level, now);
+    const next = await findCurrentLevel(tx, userId);
+    if (next === level) return;
+    level = next;
+  }
 }
 
 async function maybeCompleteLevel(

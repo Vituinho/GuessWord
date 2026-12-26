@@ -120,6 +120,21 @@ test("private analytics match recorded history across periods and filters", asyn
     await expect(second.getByText("Sem tentativas neste período")).toBeVisible();
     await expect(second.getByText("isolated-analytics-answer")).toHaveCount(0);
     await expect(second.getByLabel("Resumo geral").locator("div").filter({ hasText: "Tentativas" }).locator("dd")).toHaveText("0");
+
+    // Answers three days ago and ten days ago: no streak now. Then yesterday, and three days in a row before the first.
+    const week = page.getByRole("region", { name: "Prática de hoje" });
+    const answerOn = (daysAgo: number[]) => pool.query(`
+      with seed as (select gen_random_uuid() as id, (((now() at time zone 'America/Sao_Paulo')::date - ago) + interval '30 seconds')
+        at time zone 'America/Sao_Paulo' as at from unnest($3::int[]) ago),
+      challenges as (insert into study_sessions(id,user_id,word_id,level,mode,queue,started_at,expires_at,submitted_at)
+        select id,$1,$2,'A1','typed_with_hints','current_level',at,at+interval '20 seconds',at from seed returning id)
+      insert into study_attempts(session_id,user_id,word_id,answer,correct,seconds_spent,mode,created_at)
+      select id,$1,$2,'answer',true,5,'typed_with_hints',at from seed join challenges using(id)`, [owner.id, first.id, daysAgo]);
+    for (const [added, text] of [[[], "Sequência atual: 0 dias · Melhor: 1 dia"], [[1], "Sequência atual: 1 dia · Melhor: 1 dia"], [[0], "Sequência atual: 2 dias · Melhor: 2 dias"], [[4, 5], "Sequência atual: 2 dias · Melhor: 3 dias"], [[2], "Sequência atual: 6 dias · Melhor: 6 dias"]] as const) {
+      await answerOn([...added]);
+      await page.goto("/");
+      await expect(week).toContainText(text);
+    }
   } finally {
     try { if (safe) await pool.query("delete from users where email in ($1,$2)", emails); }
     finally { await second.close(); await pool.end(); }

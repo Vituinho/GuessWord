@@ -76,6 +76,22 @@ export async function getLearningDifficulties(userId: string) {
   return { hardest, attention };
 }
 
+/** Days in a row with at least one answer. Today still counts as open until it ends. */
+export async function getStreak(userId: string) {
+  const { rows: [row] } = await db.execute<{ current: number; best: number }>(sql`
+    with days as (
+      select distinct (${a.createdAt} at time zone ${ANALYTICS_ZONE})::date as day from ${a} where ${a.userId} = ${userId}
+    ), runs as (
+      select count(*)::int as length, max(day) as last_day
+      from (select day, day - (row_number() over (order by day))::int as run from days) as numbered group by run
+    )
+    select coalesce(max(length), 0)::int as best,
+      coalesce(max(length) filter (where last_day >= (now() at time zone ${ANALYTICS_ZONE})::date - 1), 0)::int as current
+    from runs
+  `);
+  return row;
+}
+
 export async function getPracticeWeek(userId: string) {
   const { rows } = await db.execute<{ day: string; attempts: number }>(sql`
     with dates as (

@@ -1,4 +1,5 @@
 import "server-only";
+import { trustedOrigins } from "@/server/auth/origins";
 import { getAuthenticatedUser } from "@/server/auth/session";
 import { StudyDomainError } from "@/server/learning/errors";
 
@@ -13,6 +14,10 @@ export async function withStudyUser(
   action: (userId: string) => Promise<unknown>,
 ): Promise<Response> {
   try {
+    // Browsers name the calling site in every request that changes data.
+    const origin = headers.get("origin");
+    if (origin && !trustedOrigins().includes(origin)) return privateJson({ error: "forbidden_origin" }, 403);
+
     const user = await getAuthenticatedUser(headers);
     if (!user) {
       return privateJson({ error: "unauthorized", message: "É necessário entrar na conta." }, 401);

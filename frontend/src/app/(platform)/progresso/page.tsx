@@ -28,11 +28,12 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const current = progress.byLevel.find(row => row.level === progress.currentLevel);
   const goal = current ? levelCoverage(current.level, current.known, current.total) : null;
   const metrics = [
-    ["Palavras estudadas", analytics.totals.studied], ["Conhecidas", progress.totals.known],
-    ["Perdidas", progress.totals.lost], ["Taxa de acerto geral", percent(analytics.totals.accuracy)],
-    ["Tentativas", analytics.totals.attempts], ["Dias estudados", analytics.totals.days],
+    ["Palavras estudadas", progress.totals.studied], ["Conhecidas", progress.totals.known],
+    ["Perdidas", progress.totals.lost], ["Taxa de acerto geral", percent(progress.totals.accuracy)],
+    ["Tentativas", progress.totals.attempts], ["Dias estudados", analytics.totals.days],
     ["Revisões pendentes", progress.totals.pendingReviews],
   ];
+  const imported = progress.totals.attempts - analytics.totals.attempts;
   const params = (overrides: Record<string, string>) => new URLSearchParams(Object.entries({
     period, order, ...filters, ...overrides,
   }).filter((entry): entry is [string, string] => Boolean(entry[1])));
@@ -57,6 +58,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
     </dl>
     <section className="gw-panel" id="evolucao"><h2>Evolução ao longo do tempo</h2>
       <p>Período inclusivo no fuso de São Paulo. O resumo geral usa todo o histórico.</p>
+      {imported > 0 && <p>{imported === 1 ? "1 tentativa importada" : `${imported} tentativas importadas`} da primeira versão {imported === 1 ? "conta" : "contam"} no resumo, mas não {imported === 1 ? "tem" : "têm"} data para aparecer nos gráficos e no histórico.</p>}
       <nav className="gw-categories" aria-label="Período da evolução">{Object.entries(periods).map(([value, label]) =>
         <Link aria-current={period === value ? "page" : undefined} key={value} href={`/progresso?${params({ period: value, offset: String(offset) })}#evolucao`}>{label}</Link>)}</nav>
       {analytics.periodTotals.attempts ? <>

@@ -1,4 +1,3 @@
-import { trustedOrigins } from "@/server/auth/origins";
 import { hasOnlyKeys, privateJson, readJsonObject, withStudyUser } from "@/server/http/study-api";
 import { MAX_PAGE_SIZE, WORD_VIEWS, type WordView } from "@/domain/vocabulary/library";
 import { getHistory, getProgress, getWord, listWords, setFavorite } from "@/server/vocabulary/library";
@@ -55,10 +54,6 @@ export async function GET(request: Request, context: Context) {
 
 async function mutate(request: Request, context: Context) {
   return withStudyUser(request.headers, async userId => {
-    const origin = request.headers.get("origin");
-    if (origin && !trustedOrigins().includes(origin)) {
-      return privateJson({ error: "forbidden_origin" }, 403);
-    }
     const { resource = [] } = await context.params;
     const [section, id, item, ...rest] = resource;
     if (rest.length) return missing();

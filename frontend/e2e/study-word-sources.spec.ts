@@ -103,7 +103,7 @@ for (const source of STUDY_SOURCES) {
               answer = selected.word;
             }
             if (source === "known_words") {
-              await db.query("update study_sessions set expires_at=now()-interval '1 second' where id=$1 and user_id=$2", [challenge.challengeId, id]);
+              await db.query("update study_sessions set expires_at=started_at+interval '1 millisecond' where id=$1 and user_id=$2", [challenge.challengeId, id]);
             }
           }
           if (source === "known_words" && sizeIndex === 0 && position === 2) {

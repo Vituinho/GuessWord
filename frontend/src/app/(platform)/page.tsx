@@ -1,6 +1,7 @@
 import { PracticeWeek } from "@/features/dashboard/practice-week";
-import { getPracticeWeek } from "@/server/learning/analytics";
+import { getPracticeWeek, getStreak } from "@/server/learning/analytics";
 import Link from "next/link";
+import { LegacyNotice } from "@/features/legacy/legacy-import";
 import { OpenUIDashboard } from "@/features/dashboard/openui-dashboard";
 import { EfSetCard } from "@/features/dashboard/ef-set-card";
 import { Badge, EmptyState, Table } from "@/components/ui/primitives";
@@ -15,9 +16,9 @@ const args = (...values: (string | number | boolean)[]) => values.map(value => J
 
 export default async function DashboardPage() {
   const user = await requirePlatformUser();
-  const [{ currentLevel, byLevel, totals }, history, lists, week] = await Promise.all([
+  const [{ currentLevel, byLevel, totals }, history, lists, week, streak] = await Promise.all([
     getProgress(user.id), getHistory(user.id, { offset: 0, limit: 4 }, "desc"),
-    getLists(user.id, { offset: 0, limit: 3 }), getPracticeWeek(user.id),
+    getLists(user.id, { offset: 0, limit: 3 }), getPracticeWeek(user.id), getStreak(user.id),
   ]);
   const level = currentLevel && byLevel.find(item => item.level === currentLevel);
   const known = level ? level.known : totals.known;
@@ -42,8 +43,9 @@ export default async function DashboardPage() {
 
   return <>
     <div className="gw-dashboard-head"><h1>Olá, {user.name.trim().split(/\s+/)[0]}.</h1><p>{totals.attempts ? "Continue de onde parou ou revise as palavras que já estudou." : "Comece com um desafio para aprender sua primeira palavra."}</p></div>
+    <LegacyNotice signedIn />
     <OpenUIDashboard program={program} />
-    <PracticeWeek days={week} goal={user.dailyGoal ?? 0} />
+    <PracticeWeek days={week} streak={streak} goal={user.dailyGoal ?? 0} />
     <div className="gw-dashboard-grid">
       <section className="gw-panel" aria-labelledby="dashboard-progress">
         <div className="gw-panel-heading"><h2 id="dashboard-progress">Progresso geral</h2><Link href="/progresso">Ver análise</Link></div>
