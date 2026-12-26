@@ -52,7 +52,10 @@ describe("database of each environment", () => {
     expect(missingForProduction(env, legal)).toEqual([]);
     expect(missingForProduction({ ...env, CRON_SECRET: " ", BETTER_AUTH_URL: "https://hidden.vercel.app" }, { ...legal, contactEmail: null }))
       .toEqual(["CRON_SECRET", `BETTER_AUTH_URL (${PRODUCTION_URL})`, "src/config/legal.json: contactEmail"]);
-    expect(missingForProduction({}, legal)).toHaveLength(5);
+    expect(missingForProduction({}, legal)).toEqual(["BETTER_AUTH_SECRET", "CRON_SECRET", `BETTER_AUTH_URL (${PRODUCTION_URL})`]);
+    // Without e-mail it is ready. With only half of the pair it is not.
+    expect(missingForProduction({ ...env, RESEND_API_KEY: undefined, AUTH_EMAIL_FROM: undefined }, legal)).toEqual([]);
+    expect(missingForProduction({ ...env, AUTH_EMAIL_FROM: "" }, legal)).toEqual(["AUTH_EMAIL_FROM"]);
   });
 
   it("stops the build with a failure code and without printing the connection", () => {

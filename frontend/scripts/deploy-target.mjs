@@ -53,7 +53,11 @@ export function assertDatabase(environment, target) {
  * @param {Record<string, string | null>} legal
  */
 export function missingForProduction(env, legal) {
-  const variables = ["BETTER_AUTH_SECRET", "RESEND_API_KEY", "AUTH_EMAIL_FROM", "CRON_SECRET"].filter(name => !env[name]?.trim());
+  const has = name => Boolean(env[name]?.trim());
+  const variables = ["BETTER_AUTH_SECRET", "CRON_SECRET"].filter(name => !has(name));
+  // E-mail is optional, because accounts are recovered with codes. Half of the pair is a mistake.
+  const mail = ["RESEND_API_KEY", "AUTH_EMAIL_FROM"];
+  if (mail.some(has)) variables.push(...mail.filter(name => !has(name)));
   if (env.BETTER_AUTH_URL !== PRODUCTION_URL) variables.push(`BETTER_AUTH_URL (${PRODUCTION_URL})`);
   const fields = Object.keys(legal).filter(name => !legal[name]?.trim());
   return [...variables, ...fields.map(name => `src/config/legal.json: ${name}`)];

@@ -1,6 +1,7 @@
 // Creates the Production variables of the Vercel project. Run it yourself, in a terminal:
 //   node scripts/setup-production-env.mjs --dry-run
 //   node scripts/setup-production-env.mjs
+// With --email it also asks for the two optional Resend variables.
 // It creates only what is missing. It never replaces or removes a variable, never prints a value
 // and never starts a deployment. Values reach the Vercel CLI through its standard input.
 import { spawnSync } from "node:child_process";
@@ -14,8 +15,9 @@ import { neon } from "@neondatabase/serverless";
 import { assertDatabase, PRODUCTION_URL } from "./deploy-target.mjs";
 
 const dryRun = process.argv.includes("--dry-run");
-if (process.argv.slice(2).some(option => option !== "--dry-run")) throw new Error("A única opção é --dry-run.");
-const NAMES = ["DATABASE_URL", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "CRON_SECRET", "RESEND_API_KEY", "AUTH_EMAIL_FROM"];
+if (process.argv.slice(2).some(option => !["--dry-run", "--email"].includes(option))) throw new Error("As opções são --dry-run e --email.");
+const NAMES = ["DATABASE_URL", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "CRON_SECRET",
+  ...(process.argv.includes("--email") ? ["RESEND_API_KEY", "AUTH_EMAIL_FROM"] : [])];
 const project = ["--project", "guessword", "--scope", "vituinhos-projects"];
 // On Windows the npm shim can fail through cmd.exe, so run the global CLI's entry point with node.
 const windowsCli = join(process.env.APPDATA ?? "", "npm", "node_modules", "vercel", "dist", "vc.js");
@@ -86,4 +88,4 @@ for (const name of missing) {
 }
 const now = existing();
 const left = NAMES.filter(name => !now.has(name));
-console.log(left.length ? `Ainda faltam: ${left.join(", ")}` : "Todas as variáveis de Production existem. Nenhum deploy foi iniciado.");
+console.log(left.length ? `Ainda faltam: ${left.join(", ")}` : "Todas as variáveis necessárias existem. Nenhum deploy foi iniciado.");
