@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import { assertDatabase, resolveEnvironment } from "../../../scripts/deploy-target.mjs";
+import { assertDatabase, missingForProduction, PRODUCTION_URL, resolveEnvironment } from "../../../scripts/deploy-target.mjs";
 import { DATABASE, DEVELOPMENT_BRANCH, PRODUCTION_BRANCH, PROJECT } from "./production-target";
 
 const server = (branch: string | null) => ({ project: PROJECT, database: DATABASE, branch });
@@ -44,6 +44,15 @@ describe("database of each environment", () => {
       expect(() => resolveEnvironment(value, ["--development"])).toThrow("local builds");
     }
     expect(() => resolveEnvironment("production", ["--force"])).toThrow("only accepted option");
+  });
+
+  it("lists what production still lacks, without values", () => {
+    const env = { BETTER_AUTH_SECRET: "hidden-a", RESEND_API_KEY: "hidden-b", AUTH_EMAIL_FROM: "hidden-c", CRON_SECRET: "hidden-d", BETTER_AUTH_URL: PRODUCTION_URL };
+    const legal = { controller: "x", contactEmail: "y" };
+    expect(missingForProduction(env, legal)).toEqual([]);
+    expect(missingForProduction({ ...env, CRON_SECRET: " ", BETTER_AUTH_URL: "https://hidden.vercel.app" }, { ...legal, contactEmail: null }))
+      .toEqual(["CRON_SECRET", `BETTER_AUTH_URL (${PRODUCTION_URL})`, "src/config/legal.json: contactEmail"]);
+    expect(missingForProduction({}, legal)).toHaveLength(5);
   });
 
   it("stops the build with a failure code and without printing the connection", () => {

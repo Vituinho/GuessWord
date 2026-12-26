@@ -99,6 +99,14 @@ async function main() {
       (select count(*) from verifications where value=${userId})::int as verifications
   `)[0];
 
+  // Generated addresses of production deployments look the same as Previews, so ask Vercel which one it is.
+  if (preview) {
+    const run = spawnSync(vercel, [...vercelArgs, "api", `/v13/deployments/${target.hostname}`, "--scope", "vituinhos-projects", "-X", "GET", "--raw"],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    let deployment;
+    try { deployment = JSON.parse(run.stdout); } catch { /* handled below */ }
+    if (!deployment?.id || deployment.target) throw new Error("Não foi possível confirmar que o endereço é de um Preview. Produção não é aceita.");
+  }
   console.info(`Alvo: ${target.origin}`);
   try {
     check("servidor responde", (await phone("/api/health")).status === 200);
@@ -131,6 +139,17 @@ async function main() {
     check("estudo, favorito e lista gravados",
       answered.status === 200 && favorite.status === 200 && list.status === 201,
       `${answered.status}/${favorite.status}/${list.status}`);
+    // Word 600 with a known count, so that the exact effect of the import can be read back.
+    const old = { 600: { attempts: 3, correctAttempts: 2, incorrectAttempts: 1, streakCorrect: 2 } };
+    const imports = [];
+    for (const apply of [false, true, true]) imports.push((await phone("/api/progress/import", { wordProgress: old, apply })).json?.imported);
+    const [imported] = await sql`select attempts from user_word_progress where user_id=${userId} and word_id=600`;
+    check("importação da primeira versão grava uma única vez", imports.join() === "1,1,0" && imported?.attempts >= 3, imports.join());
+    const copy = await phone("/api/account/export");
+    check("cópia dos dados da conta", copy.status === 200 && copy.json?.account?.email === email);
+    check("páginas legais são públicas",
+      (await Promise.all(["/termos", "/privacidade", "/excluir-conta", "/contato"].map(path => device()(path)))).every(page => page.status === 200));
+
     await sql`insert into verifications(id,identifier,value,expires_at)
       values(${randomUUID()}, ${`reset-password:${randomUUID()}`}, ${userId}, now()+interval '1 hour')`;
 

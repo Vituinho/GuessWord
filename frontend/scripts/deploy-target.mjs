@@ -9,6 +9,9 @@ const BRANCHES = new Map([
   ["development", DEVELOPMENT_BRANCH],
 ]);
 
+/** The only address of the official site. Production trusts no other origin. */
+export const PRODUCTION_URL = "https://guessword-pi.vercel.app";
+
 /** Safe to print: never carries connection details. */
 export class DeployCheckError extends Error {}
 
@@ -41,4 +44,17 @@ export function assertDatabase(environment, target) {
   if (target?.project !== PROJECT || target.database !== DATABASE || target.branch !== expected) {
     throw new DeployCheckError(`The ${environment} environment must use database ${DATABASE} on Neon branch ${expected}.`);
   }
+}
+
+/**
+ * What the production build still lacks: accounts and password recovery that work, and legal pages
+ * without blanks. Returns names only, never values.
+ * @param {Record<string, string | undefined>} env
+ * @param {Record<string, string | null>} legal
+ */
+export function missingForProduction(env, legal) {
+  const variables = ["BETTER_AUTH_SECRET", "RESEND_API_KEY", "AUTH_EMAIL_FROM", "CRON_SECRET"].filter(name => !env[name]?.trim());
+  if (env.BETTER_AUTH_URL !== PRODUCTION_URL) variables.push(`BETTER_AUTH_URL (${PRODUCTION_URL})`);
+  const fields = Object.keys(legal).filter(name => !legal[name]?.trim());
+  return [...variables, ...fields.map(name => `src/config/legal.json: ${name}`)];
 }
