@@ -15,7 +15,9 @@ Plataforma para estudar vocabulário em inglês do A1 ao C2, com exercícios de 
 - **Correção:** o acerto avança sozinho após 1 segundo. O erro fica 5 segundos na tela e o avanço pausa se o usuário interagir com a explicação.
 - **Regras:** dois acertos consecutivos tornam a palavra conhecida e o nível seguinte abre com 80% do nível atual conhecido.
 - **Biblioteca:** busca e filtros, definições e traduções, exemplos, pronúncia pela síntese de voz do navegador, favoritos, listas privadas e histórico.
-- **Progresso:** palavras estudadas, conhecidas e erradas, taxa de acerto, progresso por nível, meta diária e gráficos de 7, 30 e 90 dias.
+- **Progresso:** palavras estudadas, conhecidas e erradas, taxa de acerto, progresso por nível, meta diária, sequência de dias e gráficos de 7, 30 e 90 dias.
+- **Progresso da V1:** quem usou a primeira versão importa, em `/importar`, o que ficou no navegador ou em um arquivo JSON. Repetir não duplica e o original nunca é apagado. [Regras](frontend/docs/operacao.md#importação-do-progresso-da-v1).
+- **Seus dados:** cópia da conta em JSON e páginas públicas de termos, privacidade, exclusão e contato.
 
 A classificação **Dominada** ainda não está ativa. A [proposta de regra](frontend/docs/account-and-learning.md) aguarda aprovação.
 
@@ -35,7 +37,7 @@ Evolução sugerida: primeiro uma revisão bilíngue independente das 1.000 pala
 
 A aplicação V2 está em `frontend/`: Next.js 16, React 19, TypeScript, Tailwind CSS 4, OpenUI no dashboard, Better Auth, PostgreSQL no Neon e Drizzle ORM. O diretório `backend/` contém o Laravel histórico, que a V2 não usa. A tela antiga (`/legacy`) só responde em desenvolvimento ou com `GUESSWORD_ENABLE_LEGACY=1`.
 
-[Arquitetura e contratos](frontend/docs/guessword-v2-foundation.md) · [Conta e aprendizagem](frontend/docs/account-and-learning.md)
+[Guia de operação](frontend/docs/operacao.md) · [Arquitetura e contratos](frontend/docs/guessword-v2-foundation.md) · [Conta e aprendizagem](frontend/docs/account-and-learning.md)
 
 ## Desenvolvimento local
 
@@ -164,10 +166,12 @@ Um push na branch `feat/guessword-v2-foundation` gera um Preview no projeto Verc
 
 ## Pendências para o lançamento público
 
+O build de Production recusa a publicação enquanto faltarem os três primeiros itens. O passo a passo está no [guia de operação](frontend/docs/operacao.md).
+
 - Provedor de e-mail com domínio verificado: sem ele não há recuperação de senha nem confirmação de e-mail.
+- Dados do responsável em `frontend/src/config/legal.json` e revisão jurídica dos textos.
+- Variáveis de Production, criadas por `scripts/setup-production-env.mjs`.
 - Antes de habilitar o login pelo Google: reautenticação para contas sem senha própria, que hoje não conseguem se excluir.
-- Política de privacidade e termos de uso.
-- Banco de produção definido, com inventário, backup, plano para os dados da V1 e liberação explícita para publicar o catálogo.
 - Revisão humana do catálogo.
-- Limite de requisições nas rotas de vocabulário (login, cadastro e criação de exercícios já são limitados).
+- Limite de requisições nas rotas de vocabulário (login, cadastro e criação de exercícios já são limitados; o volume gravado por conta é limitado).
 - Validação em aparelhos reais (teclado virtual, Safari no iOS, leitor de tela).

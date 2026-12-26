@@ -1,8 +1,10 @@
 # Preparação do GuessWord 2.0 para Vercel
 
+Este documento detalha o build e o Preview. Para variáveis de Production, lançamento, reversão e rotina, siga o [guia de operação](operacao.md).
+
 A implantação usa o projeto Vercel `guessword` (time `vituinhos-projects`), vinculado a `Vituinho/GuessWord`, e preserva `https://guessword-pi.vercel.app`, que serve a V1. A branch do Preview é `feat/guessword-v2-foundation`, com endereço estável `https://guessword-git-feat-guessword-v2-foundation-vituinhos-projects.vercel.app`. O Preview usa proteção de deployment da Vercel: entre com uma conta do time ou use `vercel curl`.
 
-Em 23 de dezembro de 2026, o Preview tinha `DATABASE_URL`, `BETTER_AUTH_URL` e `BETTER_AUTH_SECRET` próprios do escopo. Não havia variáveis de Google ou Resend, nem variáveis de banco para Produção. O log do build mostrou que o `DATABASE_URL` do Preview aponta para a mesma branch Neon do desenvolvimento (`br-holy-shape-b6jokil2`): dados de teste locais e do Preview se misturam, e uma branch exclusiva ainda é recomendada.
+Em 23 de dezembro de 2026, o Preview tinha `DATABASE_URL`, `BETTER_AUTH_URL` e `BETTER_AUTH_SECRET` próprios do escopo. Não havia variáveis de Google ou Resend, nem variáveis de banco para Produção. Em 25 de dezembro, Produção continuava sem elas. O log do build mostrou que o `DATABASE_URL` do Preview aponta para a mesma branch Neon do desenvolvimento (`br-holy-shape-b6jokil2`): dados de teste locais e do Preview se misturam, e uma branch exclusiva ainda é recomendada.
 
 As três variáveis estão restritas à branch `feat/guessword-v2-foundation`. O Preview de qualquer outra branch para na checagem do banco (`DATABASE_URL is not configured`) até que as variáveis sejam liberadas para ela no painel da Vercel.
 
@@ -33,7 +35,7 @@ Antes de publicar no Preview, confirme nome e ID da branch de Neon exclusiva e s
 
 - Confirme o build no histórico da Vercel e acesse `/api/health`. Verifique cadastro, login, logout, isolamento, exercícios, biblioteca, revisões e persistência em uma conta temporária no Preview. Se Google estiver habilitado, teste também o callback real.
 - Antes de qualquer alteração em produção, confirme a identidade do banco, seu journal Drizzle, esquema e inventário. Registre um ponto de recuperação anterior. Determine se os dados existentes já pertencem à V2 ou ao Laravel. Um ambiente legado exige um plano próprio de transferência de dados.
-- Após a aprovação de promoção, aplique somente as migrations necessárias por Drizzle e preserve o catálogo e os registros existentes. Confirme que a revisão aprovada é a servida no domínio público. Mantenha o deployment anterior disponível para reversão do código.
+- Após a aprovação, siga o [roteiro de lançamento](operacao.md#lançamento). As cinco migrations e o catálogo já estão na branch de produção. Confirme que a revisão aprovada é a servida no domínio público. Mantenha o deployment anterior disponível para reversão do código.
 
 ## Agendamento da fila de recuperação
 
@@ -61,6 +63,8 @@ O `buildCommand` de `vercel.json` executa antes `scripts/check-deploy-database.m
 |---|---|
 | Production | `br-twilight-scene-b60nxwsh` |
 | Preview e desenvolvimento local | `br-holy-shape-b6jokil2` |
+
+Em Production, a verificação também falha se faltar variável obrigatória, se `BETTER_AUTH_URL` não for o domínio oficial ou se `src/config/legal.json` tiver campo em branco. Ela lista os nomes, nunca os valores.
 
 Ambiente ausente ou desconhecido interrompe o build. Para repetir a checagem e o build no computador, com o banco de desenvolvimento, use `npm run build:local`.
 

@@ -27,6 +27,7 @@ O pedido de recuperação grava uma linha em `password_reset_requests` e respond
 - **Agendamento:** `vercel.json` define um [Vercel Schedule](https://vercel.com/docs/schedules) a cada 30 minutos. O recurso está em beta. No Hobby, cada execução começa em algum momento dos 15 minutos seguintes ao horário marcado, então o intervalo entre execuções varia de 15 a 45 minutos. Sem outro pedido que processe a fila, a segunda tentativa pode demorar até 45 minutos, e a desistência ocorre em até cerca de 5 horas. A Vercel não repete uma execução que falhou: a próxima processa a fila. Não manter `crons` junto com `schedules`, porque a rota rodaria duas vezes.
 - **Concorrência:** cada linha é reservada de forma atômica por 2 minutos. Execuções sobrepostas ou repetidas não processam a mesma tentativa.
 - **Duplicatas:** cada mensagem leva um `Idempotency-Key` formado pelo id do pedido e pelo número da tentativa que criou o link. Se o resultado de um envio ficou incerto (timeout, erro 5xx, processo encerrado), a nova tentativa repete a mesma mensagem, e o [Resend](https://resend.com/docs/dashboard/emails/idempotency-keys) não a envia de novo. Para isso o token é um HMAC do id e da tentativa com `BETTER_AUTH_SECRET`: pode ser recalculado sem ficar na fila. A validade nunca é estendida. Um link já usado, ou com menos de 10 minutos restantes, dá lugar a um novo, com outra chave. Nesses casos ainda pode chegar uma segunda mensagem. O risco cresce com o intervalo do agendamento: em uma simulação do plano Hobby, sem outros pedidos no período, a nova tentativa passou dos 20 minutos de reaproveitamento em cerca de 37% dos casos com 30 minutos, contra 7% com 15. Isso só importa quando o resultado do envio ficou incerto. Uma recusa explícita (4xx, exceto 408 e 409) descarta o link, e a tentativa seguinte cria outro.
+- **Limpeza:** a mesma tarefa apaga sessões e códigos vencidos e contadores de acesso com mais de um dia.
 - **Desistência:** após a quinta falha, a linha fica como `failed` por 7 dias e o log registra seu identificador, sem o endereço nem a causa. Para tentar de novo, depois de corrigir o provedor: `update password_reset_requests set status='pending', next_attempt_at=now() where status='failed';` Isso autoriza mais uma tentativa. Não zerar `attempts`: o número identifica o link e a chave de idempotência.
 
 O token só nasce no envio, então os 30 minutos contam a partir dele. A mensagem informa o horário limite, em Brasília. A entrega na caixa postal continua dependendo do provedor.
@@ -64,6 +65,9 @@ Uma falha no meio desfaz a transação inteira: a conta, os dados e os pedidos d
 - Requisições com cookie só são aceitas de origens confiáveis. O usuário sempre é o da sessão; identificadores enviados no corpo são ignorados.
 - Contas criadas apenas pelo Google não têm senha e não conseguem se excluir. O login pelo Google não está configurado; resolver isso antes de habilitá-lo.
 - Fora das tabelas acima: `rate_limits` guarda endereço IP e rota, sem vínculo com a conta, e o histórico de restauração do Neon e os logs da Vercel retêm dados pelo prazo dos provedores. A política de privacidade precisa informar esses prazos.
+
+- O nome tem até 80 caracteres e fotos de perfil são recusadas, também no servidor. Cada conta guarda até 100 listas.
+- `GET /api/account/export` entrega à própria pessoa uma cópia da conta, sessões (sem token), progresso, respostas e listas. Senhas e segredos não entram.
 
 ## Preferências
 
