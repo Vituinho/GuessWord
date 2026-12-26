@@ -16,6 +16,7 @@ export function CreateList({ wordId }: { wordId?: number }) {
     setError(""); setPending(true);
     try {
       const response = await fetch("/api/vocabulary/lists", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...Object.fromEntries(values), wordId }) });
+      if (response.status === 409) { setError((await response.json()).message); return; }
       if (!response.ok) throw new Error();
       if (wordId) setSaved(String(values.get("name")));
       form.reset();

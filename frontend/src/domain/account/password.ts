@@ -1,3 +1,5 @@
+/** Same limit in the forms and on the server. */
+export const NAME_MAX_LENGTH = 80;
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 120;
 /** Typed by the user to confirm an account deletion; the server requires it too. */

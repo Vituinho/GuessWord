@@ -64,6 +64,7 @@ export function AccountForm({ create = false, notice }: { create?: boolean; noti
       <AccountField id="email" name="email" label="E-mail" type="email" placeholder="voce@exemplo.com" autoComplete="email" required />
       <AccountField id="password" name="password" placeholder={create ? "Crie uma senha" : "Digite sua senha"} label="Senha" type="password" autoComplete={create ? "new-password" : "current-password"} required minLength={create ? 8 : undefined} maxLength={120} aria-describedby={create ? "password-rules" : undefined} />
       {create && <><p className="gw-field-help" id="password-rules">Use pelo menos 8 caracteres.</p><AccountField id="confirmation" name="confirmation" label="Confirme a senha" type="password" autoComplete="new-password" required maxLength={120} /></>}
+      {create && <p className="gw-field-help">Ao criar a conta, você concorda com os <Link className="gw-text-link" href="/termos">termos de uso</Link> e declara ter lido a <Link className="gw-text-link" href="/privacidade">política de privacidade</Link>.</p>}
       {error && <Notice tone="error">{error}</Notice>}
       <Button disabled={pending}>{pending ? "Aguarde…" : create ? "Criar conta" : "Entrar"}{!pending && <Icon name="arrow" size={18} />}</Button>
     </form>

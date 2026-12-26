@@ -4,6 +4,8 @@ import { db, withDbTransaction } from "@/server/db";
 import { vocabularyLists as lists, vocabularyListItems as items, words, userWordProgress } from "@/server/db/schema";
 import { paginate, type Page } from "@/domain/vocabulary/library";
 import { known, ownProgress, studied, wordSummary, progressFields, summarizeWord } from "./library";
+import { StudyDomainError } from "@/server/learning/errors";
+import { lockUser } from "@/server/learning/service";
 
 const owned = (userId: string, id: string) => and(eq(lists.userId, userId), eq(lists.id, id));
 const listFields = { id: lists.id, name: lists.name, description: lists.description, updatedAt: lists.updatedAt };
@@ -37,8 +39,15 @@ export async function getList(userId: string, id: string, page: Page) {
   }, { accessMode: "read only", isolationLevel: "repeatable read" });
 }
 
+/** Everything else a person can store is bounded by the catalog. */
+const MAX_LISTS = 100;
+
 export async function createList(userId: string, fields: ListFields, wordId?: number) {
   return withDbTransaction(async tx => {
+    await lockUser(tx, userId);
+    if (await tx.$count(lists, eq(lists.userId, userId)) >= MAX_LISTS) {
+      throw new StudyDomainError("too_many_lists", 409, `Você chegou ao limite de ${MAX_LISTS} listas. Exclua uma para criar outra.`);
+    }
     if (wordId && !(await tx.select({ id: words.id }).from(words).where(eq(words.id, wordId)).limit(1)).length) return null;
     const [list] = await tx.insert(lists).values({ userId, ...fields }).returning(listFields);
     if (wordId) await tx.insert(items).values({ listId: list.id, wordId });

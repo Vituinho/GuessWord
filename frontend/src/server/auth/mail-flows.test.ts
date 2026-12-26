@@ -542,3 +542,34 @@ it("refuses a request that carries a session from another site", async () => {
   expect(refused.status).toBe(403);
   expect(outbox).toHaveLength(0);
 });
+
+it("clears expired access records in the scheduled run and keeps the ones in use", async () => {
+  const owner = await register();
+  const old = new Date(Date.now() - MINUTE);
+  const [session] = store.session;
+  store.session.push({ ...session, id: "old", token: "old", expiresAt: old });
+  store.verification.push({ id: "old", identifier: "x", value: "y", expiresAt: old }, { id: "new", identifier: "z", value: "y", expiresAt: new Date(Date.now() + MINUTE) });
+  store.rateLimit.length = 0;
+  store.rateLimit.push({ id: "old", key: "a", count: 1, lastRequest: Date.now() - 25 * 60 * MINUTE }, { id: "new", key: "b", count: 1, lastRequest: Date.now() });
+  expect((await runCron("wrong")).status).toBe(401);
+  expect(store.session).toHaveLength(2);
+  expect((await runCron()).body.expired).toBe(3);
+  expect(store.session.map(row => row.id)).toEqual([session.id]);
+  expect(store.verification.map(row => row.id)).toEqual(["new"]);
+  expect(store.rateLimit.map(row => row.id)).toEqual(["new"]);
+  expect((await signIn(owner.email, owner.password)).status).toBe(200);
+});
+
+it("limits the name on the server and refuses a picture", async () => {
+  const client = device();
+  const account = { email: `gw-mail-${randomUUID()}@example.com`, password: `Gw-secret-${randomUUID()}` };
+  for (const extra of [{ name: "x".repeat(81) }, { name: "   " }, { name: "Ana", image: "https://example.invalid/a.png" }]) {
+    expect((await client.send("/sign-up/email", { ...account, ...extra })).status).toBe(400);
+  }
+  expect(store.user).toHaveLength(0);
+  const owner = await register();
+  expect((await owner.send("/update-user", { name: "x".repeat(81) })).status).toBe(400);
+  expect((await owner.send("/update-user", { name: "Ana" })).status).toBe(200);
+  expect((await owner.send("/update-user", { dailyGoal: 10 })).status).toBe(200);
+  expect(store.user[0]).toMatchObject({ name: "Ana", dailyGoal: 10 });
+});

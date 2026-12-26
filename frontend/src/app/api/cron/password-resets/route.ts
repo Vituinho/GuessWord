@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { auth } from "@/server/auth";
+import { purgeExpiredAccess } from "@/server/auth/expired-access";
 import { deliverPasswordResets, purgeFailedPasswordResets } from "@/server/auth/password-reset-queue";
 
 export const runtime = "nodejs";
@@ -23,5 +24,7 @@ export async function GET(request: Request): Promise<Response> {
     batch = await deliverPasswordResets(context);
     for (const key of ["claimed", "retrying", "failed"] as const) total[key] += batch[key];
   } while (batch.claimed && Date.now() < lastStart);
-  return Response.json({ ...total, purged: await purgeFailedPasswordResets(context) }, { headers });
+  return Response.json({
+    ...total, purged: await purgeFailedPasswordResets(context), expired: await purgeExpiredAccess(context),
+  }, { headers });
 }

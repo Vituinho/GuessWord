@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { LegalLinks } from "@/components/layout/legal-links";
 import { MailForm } from "@/features/auth/mail-form";
 import { mailReady } from "@/server/mail";
 import { EditName, GoalPreference } from "@/features/auth/profile";
@@ -25,6 +27,14 @@ export default async function SettingsPage() {
       </section>
     </div>
     <section className="gw-panel gw-panel-heading"><h2>Sessão atual</h2><SignOut /></section>
+    <section className="gw-panel" id="dados">
+      <h2>Seus dados</h2>
+      <p>Baixe uma cópia do que guardamos sobre você ou traga o progresso da primeira versão.</p>
+      <div className="gw-account-actions">
+        <a className="gw-button gw-secondary" href="/api/account/export" download>Baixar meus dados</a>
+        <Link className="gw-button gw-secondary" href="/importar">Importar progresso anterior</Link>
+      </div>
+    </section>
     <section className="gw-panel" id="senha">
       <h2>Alterar senha</h2>
       <p>Você continua conectado neste dispositivo. Os demais precisam entrar com a senha nova.</p>
@@ -40,5 +50,6 @@ export default async function SettingsPage() {
       </ul>
       <DeleteAccount email={user.email} />
     </section>
+    <LegalLinks />
   </>;
 }

@@ -21,6 +21,8 @@ const { enabled, origin, background } = await vi.hoisted(async () => {
   return { enabled, origin, background: [] as (() => Promise<void>)[] };
 });
 vi.mock("server-only", () => ({}));
+// This branch keeps expired rows of other accounts. The clean-up is covered in mail-flows.test.ts.
+vi.mock("@/server/auth/expired-access", () => ({ purgeExpiredAccess: async () => 0 }));
 vi.mock("next/server", () => ({ after: (task: () => Promise<void>) => { background.push(task); } }));
 
 const MINUTE = 60_000;

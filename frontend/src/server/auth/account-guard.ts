@@ -1,5 +1,5 @@
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
-import { DELETE_CONFIRMATION, newPasswordProblem } from "@/domain/account/password";
+import { DELETE_CONFIRMATION, NAME_MAX_LENGTH, newPasswordProblem } from "@/domain/account/password";
 
 const refuse = (code: string, message: string) => new APIError("BAD_REQUEST", { code, message });
 
@@ -8,6 +8,14 @@ const refuse = (code: string, message: string) => new APIError("BAD_REQUEST", { 
 // confirmations to anonymous callers, which would tell them whether an address has an account.
 export const accountGuard = createAuthMiddleware(async context => {
   const body = (context.body ?? {}) as Record<string, unknown>;
+
+  if (context.path === "/sign-up/email" || context.path === "/update-user") {
+    // The form has the same limit. Better Auth accepts names of any size, and pictures are not used here.
+    if (body.name !== undefined && (typeof body.name !== "string" || !body.name.trim() || body.name.length > NAME_MAX_LENGTH)) {
+      throw refuse("INVALID_NAME", `O nome precisa ter de 1 a ${NAME_MAX_LENGTH} caracteres.`);
+    }
+    if (body.image) throw refuse("UNSUPPORTED_REQUEST", "Imagem de perfil não suportada.");
+  }
 
   if (context.path === "/change-password") {
     const { currentPassword, newPassword } = body;

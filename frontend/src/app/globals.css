@@ -403,3 +403,21 @@ dl.gw-feedback dd { font-weight: 700; }
 
 .gw-not-found { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: .75rem; text-align: center; margin-inline: auto; }
 .gw-result { display: grid; gap: 1rem; }
+
+.gw-legal { max-width: 52rem; }
+.gw-legal h2 { margin: 2rem 0 .5rem; }
+.gw-legal ul, .gw-legal ol { margin: .6rem 0; padding-left: 1.3rem; color: var(--muted); line-height: 1.6; }
+.gw-legal ul { list-style: disc; }
+.gw-legal ol { list-style: decimal; }
+.gw-legal li + li { margin-top: .3rem; }
+.gw-legal .gw-table { margin: .8rem 0; vertical-align: top; }
+.gw-pending { padding: .1rem .3rem; border-radius: .3rem; color: var(--warning); background: var(--warning-bg); }
+.gw-legal-links { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; margin-top: 1.5rem; font-size: .85rem; }
+.gw-legal-links a { padding: .35rem 0; color: var(--muted); text-decoration: underline; text-underline-offset: .2em; }
+.gw-legal-links a:hover { color: var(--color-brand); }
+.gw-legacy p { margin: .45rem 0 1rem; }
+.gw-panel > .gw-list + .gw-account-actions, .gw-panel > [role=status] + .gw-account-actions, .gw-panel > p + .gw-account-actions, .gw-panel > p + .gw-field { margin-top: 1rem; }
+.gw-panel > .gw-field + .gw-button { margin-top: 1rem; }
+.gw-legacy { margin-bottom: 1.25rem; }
+.gw-legal .gw-table th { background: transparent; }
+.gw-legal + footer { max-width: 52rem; padding-top: 0; }
