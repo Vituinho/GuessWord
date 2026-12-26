@@ -94,6 +94,14 @@ export const passwordResetRequests = pgTable("password_reset_requests", {
   createdAt: instant("created_at").notNull(),
 }, (table) => [index("password_reset_requests_due_idx").on(table.status, table.nextAttemptAt)]);
 
+/** Single-use codes to recover an account without e-mail. Only hashes; a row is deleted when its code is used. */
+export const recoveryCodes = pgTable("recovery_codes", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  codeHash: text("code_hash").notNull().unique(),
+  createdAt: instant("created_at").notNull(),
+}, (table) => [index("recovery_codes_user_id_idx").on(table.userId)]);
+
 export const words = pgTable("words", {
   id: serial("id").primaryKey(),
   word: text("word").notNull(),
@@ -225,6 +233,7 @@ export const authSchema = {
   verification: verifications,
   rateLimit: rateLimits,
   passwordResetRequest: passwordResetRequests,
+  recoveryCode: recoveryCodes,
 };
 
 export const schema = {
@@ -234,6 +243,7 @@ export const schema = {
   verifications,
   rateLimits,
   passwordResetRequests,
+  recoveryCodes,
   words,
   userWordProgress,
   userLevelProgress,

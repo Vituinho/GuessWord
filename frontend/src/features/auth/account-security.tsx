@@ -5,10 +5,10 @@ import { Button, Field, Notice } from "@/components/ui/primitives";
 import { DELETE_CONFIRMATION, newPasswordProblem, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/domain/account/password";
 import { authClient } from "@/lib/auth-client";
 
-type Failure = { status?: number; code?: string; message?: string };
-const offline = "Falha na conexão. Tente novamente.";
+export type Failure = { status?: number; code?: string; message?: string };
+export const offline = "Falha na conexão. Tente novamente.";
 
-function explain(error: Failure, fallback: string) {
+export function explain(error: Failure, fallback: string) {
   if (error.status === 429) return "Muitas tentativas. Aguarde um minuto e tente novamente.";
   if (error.status === 401) return "Sua sessão terminou. Entre novamente.";
   if (error.code === "INVALID_PASSWORD") return "Senha atual incorreta.";
@@ -18,7 +18,7 @@ function explain(error: Failure, fallback: string) {
 }
 
 /** Lets password managers attach the new password to the right account. */
-function Username({ email }: { email: string }) {
+export function Username({ email }: { email: string }) {
   return <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />;
 }
 
@@ -60,7 +60,7 @@ export function ChangePassword({ email }: { email: string }) {
     <Field id="repeatPassword" name="repeatPassword" label="Confirme a nova senha" type="password" autoComplete="new-password"
       required maxLength={PASSWORD_MAX_LENGTH} />
     {error && <Notice tone="error">{error}</Notice>}
-    {success && <Notice tone="success">Senha alterada. Os outros dispositivos foram desconectados.</Notice>}
+    {success && <Notice tone="success">Senha alterada. Os outros dispositivos foram desconectados. Se alguém teve acesso à sua conta, gere também novos códigos de recuperação.</Notice>}
     <Button disabled={pending}>{pending ? "Alterando…" : "Alterar senha"}</Button>
   </form>;
 }

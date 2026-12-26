@@ -14,8 +14,9 @@ export default function TermsPage() {
     <h2>2. Sua conta</h2>
     <ul>
       <li>Para usar o serviço você precisa ter pelo menos <Legal field="minimumAge" />.</li>
-      <li>Informe um e-mail que você possa acessar. Sem ele não é possível recuperar a senha.</li>
-      <li>Guarde sua senha em segredo. As ações feitas com ela são tratadas como suas.</li>
+      <li>Informe um e-mail seu. Ele identifica a conta.</li>
+      <li>Gere e guarde os códigos de recuperação em <strong>Configurações</strong>. Sem a senha e sem um código, o acesso à conta pode ser perdido.</li>
+      <li>Mantenha a senha e os códigos em segredo. As ações feitas com eles são tratadas como suas.</li>
       <li>Você pode <Link className="gw-text-link" href="/excluir-conta">excluir a conta</Link> a qualquer momento.</li>
     </ul>
 

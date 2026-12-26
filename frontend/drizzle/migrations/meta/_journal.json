@@ -36,6 +36,13 @@
       "when": 1798077549189,
       "tag": "0004_password_reset_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798323124237,
+      "tag": "0005_recovery_codes",
+      "breakpoints": true
     }
   ]
 }

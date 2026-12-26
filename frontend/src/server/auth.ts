@@ -9,6 +9,7 @@ import { db } from "@/server/db";
 import { trustedOrigins } from "./auth/origins";
 import { accountGuard } from "./auth/account-guard";
 import { passwordResetQueue, RESET_REQUEST } from "./auth/password-reset-queue";
+import { recoveryCodes } from "./auth/recovery-codes";
 
 function requiredEnvironmentVariable(name: string): string {
   const value = process.env[name];
@@ -48,7 +49,7 @@ export const auth = betterAuth({
     sendVerificationEmail: mailReady ? ({ user, token }) => sendConfirmation(user.email, token) : undefined,
   },
   hooks: { before: accountGuard },
-  plugins: [passwordResetQueue],
+  plugins: [passwordResetQueue, recoveryCodes],
   databaseHooks: {
     user: {
       delete: {
@@ -91,6 +92,8 @@ export const auth = betterAuth({
     customRules: {
       "/change-password": { window: 60, max: 5 },
       "/delete-user": { window: 60, max: 5 },
+      "/recovery-codes/generate": { window: 60, max: 5 },
+      "/recovery-codes/recover": { window: 60, max: 5 },
       "/request-password-reset": { window: 60, max: 3 },
       "/send-verification-email": { window: 60, max: 3 },
       "/sign-in/email": { window: 60, max: 5 },

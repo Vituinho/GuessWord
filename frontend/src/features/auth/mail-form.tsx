@@ -14,13 +14,11 @@ function verifyProblem(error: { status: number; code?: string }) {
   return "O envio de e-mails está indisponível no momento. Tente mais tarde.";
 }
 
-export function MailForm({ mode, ready = true }: { mode: Mode; ready?: boolean }) {
+export function MailForm({ mode }: { mode: Mode }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const finish = mode === "reset" || mode === "confirm";
-  if (!ready) return <p>{mode === "verify" ? "E-mail ainda não confirmado. A confirmação está indisponível no momento."
-    : "A recuperação de senha por e-mail ainda não está disponível."}</p>;
   if (finish && success) return <Notice tone="success">{success}</Notice>;
   return <form className="gw-form" aria-busy={pending} onSubmit={async event => {
     event.preventDefault();

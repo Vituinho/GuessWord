@@ -19,6 +19,7 @@ async function owned(db: Pool, userId: string) {
       (select count(*) from study_attempts where user_id=$1)::int as attempts,
       (select count(*) from vocabulary_lists where user_id=$1)::int as lists,
       (select count(*) from vocabulary_list_items i join vocabulary_lists l on l.id=i.list_id where l.user_id=$1)::int as items,
+      (select count(*) from recovery_codes where user_id=$1)::int as codes,
       (select count(*) from verifications where value=$1)::int as verifications
   `, [userId]);
   return counts as Record<string, number>;
@@ -36,6 +37,7 @@ async function study(client: Awaited<ReturnType<typeof register>>, db: Pool) {
   const list = await client.post("/api/vocabulary/lists", { name: "Lista privada", wordId });
   expect(list.status()).toBe(201);
   expect((await client.post("/api/auth/update-user", { dailyGoal: 10 })).status()).toBe(200);
+  expect((await client.post("/api/auth/recovery-codes/generate", { password: client.password })).status()).toBe(200);
   await db.query(
     "insert into verifications(id,identifier,value,expires_at) values($1,$2,$3,now()+interval '1 hour')",
     [randomUUID(), `reset-password:${randomUUID()}`, client.id]);
@@ -105,7 +107,7 @@ test("changing the password keeps this device and ends every other one", async (
     await expect(form.getByRole("alert")).toHaveText("Senha atual incorreta.");
     await form.getByLabel("Senha atual").fill(next);
     await form.getByRole("button", { name: "Alterar senha" }).click();
-    await expect(form.getByRole("status")).toHaveText("Senha alterada. Os outros dispositivos foram desconectados.", { timeout: 20_000 });
+    await expect(form.getByRole("status")).toHaveText("Senha alterada. Os outros dispositivos foram desconectados. Se alguém teve acesso à sua conta, gere também novos códigos de recuperação.", { timeout: 20_000 });
     await expect(form.getByLabel("Senha atual")).toHaveValue("");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.reload();

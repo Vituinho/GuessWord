@@ -5,11 +5,15 @@ import { mailReady } from "@/server/mail";
 import { EditName, GoalPreference } from "@/features/auth/profile";
 import { SignOut } from "@/features/auth/account-form";
 import { ChangePassword, DeleteAccount } from "@/features/auth/account-security";
+import { RecoveryCodes } from "@/features/auth/recovery-codes";
+import { getRecoveryCodes } from "@/server/account/recovery-codes";
 import { requirePlatformUser } from "@/server/auth/platform-session";
 export const metadata = { title: "Configurações · GuessWord" };
 
 export default async function SettingsPage() {
   const user = await requirePlatformUser();
+  const { remaining, createdAt } = await getRecoveryCodes(user.id);
+  const created = createdAt?.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) ?? null;
   return <>
     <h1>Configurações</h1>
     <p>Personalize seu perfil e sua rotina de estudo.</p>
@@ -17,7 +21,7 @@ export default async function SettingsPage() {
       <section className="gw-panel">
         <h2>Perfil</h2>
         <p>{user.email}</p>
-        {user.emailVerified ? <p role="status">E-mail confirmado.</p> : <MailForm mode="verify" ready={mailReady} />}
+        {user.emailVerified ? <p role="status">E-mail confirmado.</p> : mailReady && <MailForm mode="verify" />}
         <EditName name={user.name} />
       </section>
       <section className="gw-panel" id="meta">
@@ -39,6 +43,11 @@ export default async function SettingsPage() {
       <h2>Alterar senha</h2>
       <p>Você continua conectado neste dispositivo. Os demais precisam entrar com a senha nova.</p>
       <ChangePassword email={user.email} />
+    </section>
+    <section className="gw-panel" id="codigos">
+      <h2>Códigos de recuperação</h2>
+      <p>Se você esquecer a senha, um destes códigos permite criar outra. Cada um funciona uma única vez. Guarde-os fora deste aparelho, como em um gerenciador de senhas ou no papel.</p>
+      <RecoveryCodes email={user.email} remaining={remaining} created={created} />
     </section>
     <section className="gw-panel" id="excluir">
       <h2>Excluir conta</h2>

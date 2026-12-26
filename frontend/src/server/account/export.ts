@@ -2,10 +2,10 @@ import "server-only";
 import { asc, eq, getTableColumns } from "drizzle-orm";
 import { withDbTransaction } from "@/server/db";
 import {
-  sessions, studyAttempts, userLevelProgress, users, userWordProgress, vocabularyListItems, vocabularyLists, words,
+  recoveryCodes, sessions, studyAttempts, userLevelProgress, users, userWordProgress, vocabularyListItems, vocabularyLists, words,
 } from "@/server/db/schema";
 
-/** Everything kept about one person, except the password hash and the session tokens. */
+/** Everything kept about one person, except the hashes of the password and recovery codes, and the session tokens. */
 export async function exportAccount(userId: string) {
   return withDbTransaction(async tx => {
     const [account] = await tx.select({
@@ -18,6 +18,7 @@ export async function exportAccount(userId: string) {
       format: "guessword-conta-v2", exportedAt: new Date(), account,
       sessions: await tx.select({ createdAt: sessions.createdAt, expiresAt: sessions.expiresAt, ipAddress: sessions.ipAddress, userAgent: sessions.userAgent })
         .from(sessions).where(eq(sessions.userId, userId)).orderBy(asc(sessions.createdAt)),
+      recoveryCodes: await tx.select({ createdAt: recoveryCodes.createdAt }).from(recoveryCodes).where(eq(recoveryCodes.userId, userId)),
       levels: await tx.select({ level: userLevelProgress.level, unlockedAt: userLevelProgress.unlockedAt, completedAt: userLevelProgress.completedAt })
         .from(userLevelProgress).where(eq(userLevelProgress.userId, userId)).orderBy(asc(userLevelProgress.level)),
       words: await tx.select({ word: words.word, ...progress }).from(userWordProgress)

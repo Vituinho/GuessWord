@@ -67,7 +67,7 @@ test("recovers the password and confirms the e-mail through the captured links",
     // Recovery, with the same answer for an address without an account.
     for (const address of [stranger, email]) {
       await visitor.goto("/recuperar");
-      await visitor.getByLabel("E-mail").fill(address);
+      await visitor.getByLabel("E-mail", { exact: true }).fill(address);
       await visitor.getByRole("button", { name: "Solicitar link" }).click();
       await expect(visitor.getByText("Se a conta existir, você receberá um link")).toBeVisible({ timeout: 20_000 });
     }

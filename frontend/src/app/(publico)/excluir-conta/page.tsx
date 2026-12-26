@@ -13,7 +13,7 @@ export default function DeletionPage() {
       <li>Informe sua senha, escreva EXCLUIR e confirme.</li>
     </ol>
     <h2>O que é apagado</h2>
-    <p>Nome, e-mail, senha, sessões, respostas, progresso, revisões, metas, favoritos e listas são apagados na hora e não podem ser recuperados. Contadores de tentativas ligados ao endereço IP, registros da hospedagem e cópias de segurança seguem os prazos da <Link className="gw-text-link" href="/privacidade">política de privacidade</Link>.</p>
+    <p>Nome, e-mail, senha, códigos de recuperação, sessões, respostas, progresso, revisões, metas, favoritos e listas são apagados na hora e não podem ser recuperados. Contadores de tentativas ligados ao endereço IP, registros da hospedagem e cópias de segurança seguem os prazos da <Link className="gw-text-link" href="/privacidade">política de privacidade</Link>.</p>
     <h2>Não consegue entrar?</h2>
     <p><Link className="gw-text-link" href="/recuperar">Recupere a senha</Link> ou escreva para <Legal field="contactEmail" /> a partir do e-mail da conta.</p>
     <h2>Contas da primeira versão</h2>

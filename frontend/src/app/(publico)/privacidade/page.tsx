@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Table } from "@/components/ui/primitives";
 import { Legal } from "@/features/legal/legal";
+import { mailReady } from "@/server/mail";
 
 export const metadata = { title: "Política de privacidade · GuessWord" };
 
@@ -16,7 +17,8 @@ export default function PrivacyPage() {
       <tr><th scope="row">Respostas, progresso, revisões, metas, favoritos e listas</th><td>Montar os exercícios e mostrar sua evolução</td><td>Execução do serviço</td></tr>
       <tr><th scope="row">Endereço IP e identificação do navegador em cada sessão</th><td>Manter você conectado e proteger a conta</td><td>Legítimo interesse em segurança</td></tr>
       <tr><th scope="row">Endereço IP e número de tentativas</th><td>Limitar abusos, como tentativas repetidas de senha</td><td>Legítimo interesse em segurança</td></tr>
-      <tr><th scope="row">E-mail digitado ao recuperar a senha</th><td>Enviar o link de recuperação</td><td>Execução do serviço</td></tr>
+      <tr><th scope="row">Códigos de recuperação</th><td>Permitir uma nova senha se você esquecer a atual. Guardamos apenas um código derivado de cada um</td><td>Execução do serviço</td></tr>
+      {mailReady && <tr><th scope="row">E-mail digitado ao recuperar a senha</th><td>Enviar o link de recuperação</td><td>Execução do serviço</td></tr>}
     </Table>
     <p>Não vendemos dados, não exibimos anúncios e não usamos ferramentas de rastreamento ou de análise de audiência. O campo de resposta dos exercícios é guardado como você o digitou: não escreva nele informações pessoais.</p>
 
@@ -33,7 +35,7 @@ export default function PrivacyPage() {
     <ul>
       <li><strong>Vercel</strong>: hospedagem do site e registros técnicos de acesso. O servidor da aplicação roda em São Paulo.</li>
       <li><strong>Neon</strong>: banco de dados, armazenado em São Paulo.</li>
-      <li><strong>Resend</strong>: envio de e-mails de recuperação de senha e de confirmação.</li>
+      {mailReady && <li><strong>Resend</strong>: envio de e-mails de recuperação de senha e de confirmação.</li>}
     </ul>
     <p>Essas empresas têm sede nos Estados Unidos e podem tratar parte dos dados fora do Brasil. A pronúncia das palavras usa a voz do seu navegador, que pode depender do fabricante dele. Links para outros sites, como o EF SET, seguem as políticas desses sites.</p>
 
@@ -42,7 +44,8 @@ export default function PrivacyPage() {
       <li>Dados da conta e do estudo: até você excluir a conta.</li>
       <li>Sessões: 7 dias sem uso. As vencidas são apagadas em uma limpeza periódica.</li>
       <li>Limites de tentativas, com endereço IP: cerca de 1 dia.</li>
-      <li>Pedidos de recuperação de senha: apagados após o envio. Os que falham são apagados em cerca de 7 dias.</li>
+      <li>Códigos de recuperação: até serem usados, substituídos ou até a exclusão da conta.</li>
+      {mailReady && <li>Pedidos de recuperação de senha por e-mail: apagados após o envio. Os que falham são apagados em cerca de 7 dias.</li>}
       <li>Registros técnicos da hospedagem e cópias de segurança: pelo prazo de cada serviço. Uma cópia de segurança pode conter dados de contas excluídas até ser substituída.</li>
     </ul>
 

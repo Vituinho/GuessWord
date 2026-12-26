@@ -82,6 +82,7 @@ async function main() {
   const email = `gw-smoke-${randomUUID()}@example.com`;
   const first = `Smoke-1-${randomUUID()}`;
   const second = `Smoke-2-${randomUUID()}`;
+  const third = `Smoke-3-${randomUUID()}`;
   const phone = device();
   const laptop = device();
   let userId;
@@ -96,6 +97,7 @@ async function main() {
       (select count(*) from study_sessions where user_id=${userId})::int as studies,
       (select count(*) from study_attempts where user_id=${userId})::int as attempts,
       (select count(*) from vocabulary_lists where user_id=${userId})::int as lists,
+      (select count(*) from recovery_codes where user_id=${userId})::int as codes,
       (select count(*) from verifications where value=${userId})::int as verifications
   `)[0];
 
@@ -150,8 +152,6 @@ async function main() {
     check("páginas legais são públicas",
       (await Promise.all(["/termos", "/privacidade", "/excluir-conta", "/contato"].map(path => device()(path)))).every(page => page.status === 200));
 
-    await sql`insert into verifications(id,identifier,value,expires_at)
-      values(${randomUUID()}, ${`reset-password:${randomUUID()}`}, ${userId}, now()+interval '1 hour')`;
 
     const changed = await phone("/api/auth/change-password", { currentPassword: first, newPassword: second });
     check("troca de senha", changed.status === 200, `status ${changed.status}`);
@@ -160,17 +160,31 @@ async function main() {
     check("senha antiga recusada", (await device()("/api/auth/sign-in/email", { email, password: first })).status === 401);
     check("login com a nova senha", (await laptop("/api/auth/sign-in/email", { email, password: second })).status === 200);
 
+    const codes = (await phone("/api/auth/recovery-codes/generate", { password: second })).json?.codes ?? [];
+    check("dez códigos de recuperação criados", codes.length === 10 && (await owned()).codes === 10);
+    const recover = (address, code) => device()("/api/auth/recovery-codes/recover", { email: address, code, newPassword: third });
+    const [unknown, wrong] = [await recover(`nao-${email}`, codes[0]), await recover(email, "0000-0000-0000-0000")];
+    check("mesma recusa para conta inexistente e código errado",
+      unknown.status === 400 && wrong.status === 400 && JSON.stringify(unknown.json) === JSON.stringify(wrong.json));
+    check("senha recuperada com um código", (await recover(email, codes[0])).status === 200);
+    check("o código usado não funciona de novo", (await recover(email, codes[0])).status === 400 && (await owned()).codes === 9);
+    check("recuperação encerra todas as sessões", !(await phone("/api/auth/get-session")).json?.user
+      && !(await laptop("/api/auth/get-session")).json?.user);
+    check("login com a senha recuperada", (await phone("/api/auth/sign-in/email", { email, password: third })).status === 200);
+
     const refused = await phone("/api/auth/delete-user", { password: first, confirmation: "EXCLUIR" });
     check("exclusão com senha errada recusada", refused.status === 400 && (await owned()).users === 1, `status ${refused.status}`);
+    await sql`insert into verifications(id,identifier,value,expires_at)
+      values(${randomUUID()}, ${`reset-password:${randomUUID()}`}, ${userId}, now()+interval '1 hour')`;
     const before = await owned();
     check("há dados de todos os tipos antes de excluir", Object.values(before).every(count => count > 0), JSON.stringify(before));
-    const deleted = await phone("/api/auth/delete-user", { password: second, confirmation: "EXCLUIR" });
+    const deleted = await phone("/api/auth/delete-user", { password: third, confirmation: "EXCLUIR" });
     check("exclusão de conta", deleted.status === 200, `status ${deleted.status}`);
     const after = await owned();
     check("nenhum dado da conta restou no banco", Object.values(after).every(count => count === 0), JSON.stringify(after));
     check("sessões encerradas", !(await phone("/api/auth/get-session")).json?.user
       && (await laptop("/api/vocabulary/progress")).status === 401);
-    check("login da conta excluída recusado", (await device()("/api/auth/sign-in/email", { email, password: second })).status === 401);
+    check("login da conta excluída recusado", (await device()("/api/auth/sign-in/email", { email, password: third })).status === 401);
   } finally {
     // Only ever the account created above, matched by id and e-mail.
     if (userId) {
