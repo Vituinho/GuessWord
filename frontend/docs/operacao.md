@@ -38,21 +38,21 @@ node scripts/setup-production-env.mjs
 
 O script cria só o que falta. Não substitui, não remove, não mostra valores e não inicia deploy. Trocar `BETTER_AUTH_SECRET` depois do lançamento desconecta todos os usuários e invalida links pendentes.
 
-O build de Production também para se faltar uma das quatro primeiras variáveis, se só uma das duas do Resend existir ou se `src/config/legal.json` tiver um campo em branco. Assim, um push antecipado na `main` não substitui a V1 por uma versão incompleta.
+O build de Production também para se faltar uma das quatro primeiras variáveis ou se só uma das duas do Resend existir. Assim, um push antecipado na `main` não substitui a V1 por uma versão incompleta.
 
-## Informações legais
+## Páginas públicas
 
-Preencha `src/config/legal.json`. Enquanto um campo for `null`, as páginas mostram "[a confirmar: …]".
+São duas: `/privacidade` e `/excluir-conta`. Os textos descrevem o que o código faz e não dependem de configuração. Ao mudar os dados guardados, a exclusão ou os serviços externos, atualize as duas na mesma alteração.
 
-| Campo | Exemplo de formato |
-|---|---|
-| `controller` | nome completo ou razão social |
-| `contactEmail` | e-mail lido por uma pessoa |
-| `minimumAge` | `"18 anos"` |
-| `jurisdiction` | `"Cidade, UF"` |
-| `effectiveDate` | `"1º de janeiro de 2027"` |
+### Pendência: responsável e canal de contato
 
-Os textos descrevem o que o sistema faz hoje. Não são parecer jurídico: peça a revisão de um advogado, principalmente sobre idade mínima, bases legais e transferência internacional.
+**Situação em 28/12/2026: não definido.** A política ainda não informa quem responde pelos dados nem como falar com essa pessoa. Nada aparece na página sobre isso, e nenhum build depende disso.
+
+- **LGPD, [art. 9º, III e IV](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm):** a pessoa deve ter acesso à identificação e às informações de contato do controlador.
+- **[Resolução CD/ANPD nº 2/2022](https://www.gov.br/anpd/pt-br/acesso-a-informacao/institucional/atos-normativos/regulamentacoes_anpd/resolucao-cd-anpd-no-2-de-27-de-janeiro-de-2022), art. 11:** o agente de pequeno porte não precisa indicar encarregado, mas deve oferecer um canal de comunicação. Pessoas naturais podem se enquadrar (art. 2º), salvo as exclusões do art. 3º, como tratamento de alto risco.
+- As duas normas não definem um formato para a identificação nem para o canal.
+
+Quando o responsável decidir, troque o `null` de `privacyContact`, em `src/features/privacy/privacy-contact.tsx`, pelo nome e pelo e-mail reais. A seção "Responsável e contato" passa a aparecer na política. Os dois dados ficam públicos no site e no histórico do Git. Não use endereço de outro projeto ou empresa. Revise também "Não consegue entrar?" em `/excluir-conta`, para citar o canal.
 
 ## Resend (opcional)
 
@@ -67,14 +67,14 @@ O plano gratuito permite [100 e-mails por dia e 3.000 por mês](https://resend.c
 
 ## Lançamento
 
-Pré-requisitos: variáveis criadas, `legal.json` preenchido, backup feito e ensaiado, **migration `0005` aplicada em produção**, suíte verde e Preview conferido.
+Pré-requisitos: variáveis criadas, backup feito e ensaiado, **migration `0005` aplicada em produção**, suíte verde e Preview conferido.
 
 A Vercel [promove um Preview refazendo o build, mas promove um build de Production em espera sem refazê-lo](https://vercel.com/docs/deployments/promoting-a-deployment). O caminho escolhido é o segundo: testar exatamente o que vai ao ar.
 
 1. Em **Settings → Environments → Production → Branch Tracking**, desative **Auto-assign Custom Production Domains**. Sem isso, o push na `main` publica direto.
 2. Leve a V2 para a `main` por merge normal, sem force push. A Vercel cria um build de Production sem domínio, e a V1 continua no ar.
 3. No log do build, confira `Environment production` e `br-twilight-scene-b60nxwsh`.
-4. Abra o endereço gerado e confira `/api/health`, `/login` e as páginas legais. Login e cadastro só funcionam no domínio oficial, porque Production confia apenas em `BETTER_AUTH_URL`. **Não use o smoke test aqui: o banco é o real.**
+4. Abra o endereço gerado e confira `/api/health`, `/login` e as páginas públicas. Login e cadastro só funcionam no domínio oficial, porque Production confia apenas em `BETTER_AUTH_URL`. **Não use o smoke test aqui: o banco é o real.**
 5. Promova esse build: `vercel promote <url-do-build> --scope vituinhos-projects`.
 6. No domínio oficial, crie uma conta sua, responda um exercício, gere os códigos, recupere a senha com um deles e exclua a conta.
 7. Em **Schedules**, confirme que `password-resets` está ativo e que a próxima execução respondeu 200.

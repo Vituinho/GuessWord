@@ -410,8 +410,6 @@ dl.gw-feedback dd { font-weight: 700; }
 .gw-legal ul { list-style: disc; }
 .gw-legal ol { list-style: decimal; }
 .gw-legal li + li { margin-top: .3rem; }
-.gw-legal .gw-table { margin: .8rem 0; vertical-align: top; }
-.gw-pending { padding: .1rem .3rem; border-radius: .3rem; color: var(--warning); background: var(--warning-bg); }
 .gw-legal-links { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; margin-top: 1.5rem; font-size: .85rem; }
 .gw-legal-links a { padding: .35rem 0; color: var(--muted); text-decoration: underline; text-underline-offset: .2em; }
 .gw-legal-links a:hover { color: var(--color-brand); }
@@ -419,7 +417,6 @@ dl.gw-feedback dd { font-weight: 700; }
 .gw-panel > .gw-list + .gw-account-actions, .gw-panel > [role=status] + .gw-account-actions, .gw-panel > p + .gw-account-actions, .gw-panel > p + .gw-field { margin-top: 1rem; }
 .gw-panel > .gw-field + .gw-button { margin-top: 1rem; }
 .gw-legacy { margin-bottom: 1.25rem; }
-.gw-legal .gw-table th { background: transparent; }
 .gw-legal + footer { max-width: 52rem; padding-top: 0; }
 .gw-codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .5rem 1.5rem; list-style: decimal; padding-left: 1.8rem; }
 .gw-codes code { font-family: ui-monospace, Consolas, monospace; font-size: 1rem; user-select: all; }

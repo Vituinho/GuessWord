@@ -18,7 +18,7 @@ Plataforma para estudar vocabulário em inglês do A1 ao C2, com exercícios de 
 - **Biblioteca:** busca e filtros, definições e traduções, exemplos, pronúncia pela síntese de voz do navegador, favoritos, listas privadas e histórico.
 - **Progresso:** palavras estudadas, conhecidas e erradas, taxa de acerto, progresso por nível, meta diária, sequência de dias e gráficos de 7, 30 e 90 dias.
 - **Progresso da V1:** quem usou a primeira versão importa, em `/importar`, o que ficou no navegador ou em um arquivo JSON. Repetir não duplica e o original nunca é apagado. [Regras](frontend/docs/operacao.md#importação-do-progresso-da-v1).
-- **Seus dados:** cópia da conta em JSON e páginas públicas de termos, privacidade, exclusão e contato.
+- **Seus dados:** cópia da conta em JSON e páginas públicas de privacidade e de exclusão da conta.
 
 A classificação **Dominada** ainda não está ativa. A [proposta de regra](frontend/docs/account-and-learning.md) aguarda aprovação.
 
@@ -167,11 +167,11 @@ Um push na branch `feat/guessword-v2-foundation` gera um Preview no projeto Verc
 
 ## Pendências para o lançamento público
 
-O build de Production recusa a publicação enquanto faltarem os três primeiros itens. O passo a passo está no [guia de operação](frontend/docs/operacao.md).
+O build de Production recusa a publicação enquanto faltarem os dois primeiros itens. O passo a passo está no [guia de operação](frontend/docs/operacao.md).
 
 - Migration `0005_recovery_codes` na branch de produção.
-- Dados do responsável em `frontend/src/config/legal.json` e revisão jurídica dos textos.
 - Variáveis de Production, criadas por `scripts/setup-production-env.mjs`.
+- Responsável e canal de contato da política de privacidade, ainda não definidos. Não bloqueia o build. [Detalhes](frontend/docs/operacao.md#pendência-responsável-e-canal-de-contato).
 - Antes de habilitar o login pelo Google: reautenticação para contas sem senha própria, que hoje não conseguem se excluir.
 - Revisão humana do catálogo.
 - Limite de requisições nas rotas de vocabulário (login, cadastro e criação de exercícios já são limitados; o volume gravado por conta é limitado).

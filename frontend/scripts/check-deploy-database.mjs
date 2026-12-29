@@ -1,10 +1,9 @@
 // Read-only check that runs before the Vercel build. The deployment stops if the environment points to
 // the wrong Neon branch, or if new code would run over an old schema, which breaks study.
-// Production is also refused while a required setting or a legal field is missing.
+// Production is also refused while a required setting is missing.
 // It logs the target's identity, never the connection string.
 import { neon } from "@neondatabase/serverless";
 import { readMigrationFiles } from "drizzle-orm/migrator";
-import legal from "../src/config/legal.json" with { type: "json" };
 import { assertDatabase, DeployCheckError, missingForProduction, resolveEnvironment } from "./deploy-target.mjs";
 
 async function check() {
@@ -26,7 +25,7 @@ async function check() {
   const [catalog] = await sql`select count(*)::int as words from words`;
   console.info(`${migrations.length} migrations applied, ${catalog.words} words.`);
   if (!catalog.words) throw new DeployCheckError("The vocabulary catalog is empty.");
-  const pending = environment === "production" ? missingForProduction(process.env, legal) : [];
+  const pending = environment === "production" ? missingForProduction(process.env) : [];
   if (pending.length) throw new DeployCheckError(`Production is not ready. Missing: ${pending.join("; ")}.`);
 }
 

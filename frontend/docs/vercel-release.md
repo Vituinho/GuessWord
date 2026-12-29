@@ -64,7 +64,7 @@ O `buildCommand` de `vercel.json` executa antes `scripts/check-deploy-database.m
 | Production | `br-twilight-scene-b60nxwsh` |
 | Preview e desenvolvimento local | `br-holy-shape-b6jokil2` |
 
-Em Production, a verificação também falha se faltar variável obrigatória, se `BETTER_AUTH_URL` não for o domínio oficial ou se `src/config/legal.json` tiver campo em branco. Ela lista os nomes, nunca os valores.
+Em Production, a verificação também falha se faltar variável obrigatória ou se `BETTER_AUTH_URL` não for o domínio oficial. Ela lista os nomes, nunca os valores.
 
 Ambiente ausente ou desconhecido interrompe o build. Para repetir a checagem e o build no computador, com o banco de desenvolvimento, use `npm run build:local`.
 

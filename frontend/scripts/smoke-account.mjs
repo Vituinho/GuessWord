@@ -149,8 +149,8 @@ async function main() {
     check("importação da primeira versão grava uma única vez", imports.join() === "1,1,0" && imported?.attempts >= 3, imports.join());
     const copy = await phone("/api/account/export");
     check("cópia dos dados da conta", copy.status === 200 && copy.json?.account?.email === email);
-    check("páginas legais são públicas",
-      (await Promise.all(["/termos", "/privacidade", "/excluir-conta", "/contato"].map(path => device()(path)))).every(page => page.status === 200));
+    check("páginas públicas abrem sem conta",
+      (await Promise.all(["/privacidade", "/excluir-conta"].map(path => device()(path)))).every(page => page.status === 200));
 
 
     const changed = await phone("/api/auth/change-password", { currentPassword: first, newPassword: second });
